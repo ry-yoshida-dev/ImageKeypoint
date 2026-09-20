@@ -2,26 +2,42 @@
 
 ## Overview
 
-The package is layered so that the array containers do not depend on the algorithms
-that fill them. `core` defines the containers and the conversions shared by everything
-else; `detection`, `matching` and `flow` each depend on `core` and on nothing else
-among themselves, except that `matching` and `flow` consume a `DetectionResult`.
+The package root holds what the package is named after and nothing else: `KeypointArray`,
+the single-record `Keypoint`, and the array aliases every signature is written in. None
+of the three knows about an algorithm.
+
+`descriptor` holds what detection produces and matching consumes. `DistanceMetric` sits
+there rather than under `matching` because `DescriptorKind` derives one from the other,
+and the reverse arrangement would point a root-level type at a stage above it.
+
+`image_processing` holds the OpenCV image boundary: resizing, channel conversion, shape
+validation and dtype normalisation. It is a separate subpackage because it names a
+subject rather than a rank, so keypoint code has no reason to drift into it.
+
+`detection`, `matching` and `flow` depend on the root modules and on `image_processing`,
+and on nothing else among themselves, except that `matching` and `flow` consume a
+`DetectionResult`.
 
 ```text
-core ──┬── detection ──┬── matching
-       │               └── flow
-       └── visualization
+keypoint ─────────┬── detection ──┬── matching
+descriptor ───────┤               └── flow
+image_processing ─┴── visualization
 ```
 
 This is why there is one package rather than three. In OpenCVKeypoint the matching
 package imported the detection package to reach a result type, and the shared keypoint
-container had no home; here `KeypointArray` lives in `core` and both sides depend on it.
+container had no home; here `KeypointArray` is the package root and both sides depend
+on it.
 
 ## Components
 
 | Component | Description |
 | --------- | ----------- |
-| [`core/`](./core/README.md) | Array containers, dtype conversions and the enums shared by every stage |
+| [`keypoint_array.py`](./keypoint_array.py) | `KeypointArray`, a batch of keypoints held as parallel columns |
+| [`keypoint.py`](./keypoint.py) | `Keypoint`, one record, returned by integer indexing |
+| [`type_alias.py`](./type_alias.py) | Precisely typed array aliases used throughout the package |
+| [`descriptor/`](./descriptor/README.md) | `DescriptorKind` and the `DistanceMetric` it implies |
+| [`image_processing/`](./image_processing/README.md) | Resize, channel conversion, validation and dtype normalisation at the OpenCV boundary |
 | [`detection/`](./detection/README.md) | Detectors, their parameters and `DetectionResult` |
 | [`matching/`](./matching/README.md) | Nearest-descriptor search, match filtering and geometric verification |
 | [`flow/`](./flow/README.md) | Dense and sparse optical flow |

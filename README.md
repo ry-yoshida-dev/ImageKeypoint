@@ -27,21 +27,19 @@ design:
 
 ### What that changes in practice
 
-Measured on a 800x600 pair, SIFT, ~21000 and ~19000 keypoints, 14275 matches
-(`min` of 7 runs):
+The work a caller does with a result changes shape, not just constant factor:
 
 | Operation | OpenCVKeypoint | ImageKeypoint |
-| --------- | -------------: | ------------: |
-| Read all keypoint coordinates | 3.80 ms | ~0 ms (view) |
-| Gather matched coordinates | 4.82 ms | 0.09 ms |
-| Lowe's ratio test | 5.35 ms | 0.15 ms |
-| Cross-check filtering | 465 ms | 4.6 ms |
+| --------- | -------------- | ------------- |
+| Read all keypoint coordinates | One Python attribute access per keypoint | A view on an existing array |
+| Gather matched coordinates | A Python loop over `cv2.DMatch` | One indexing expression |
+| Lowe's ratio test | A loop over nested match lists | One comparison between two columns |
+| Cross-check filtering | An `O(n^2)` pairwise scan | Two sorts, `O(n log n)` |
 
-The cross-check figure is the largest single change: `MatchArray.mutual_best` replaces
-an `O(n^2)` scan with two sorts and returns the same matches. Detection and the
-nearest-neighbour search are OpenCV kernels in both libraries, so an end-to-end
-detect-and-match pass is about the same speed; what gets faster is everything a caller
-does with the results afterwards.
+Cross-checking is the largest single change: `MatchArray.mutual_best` returns the same
+matches as the pairwise scan it replaces. Detection and the nearest-neighbour search are
+OpenCV kernels in both libraries, so an end-to-end detect-and-match pass does the same
+work; what changes is everything a caller does with the results afterwards.
 
 Three correctness differences are worth naming:
 

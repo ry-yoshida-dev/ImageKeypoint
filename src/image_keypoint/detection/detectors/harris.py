@@ -5,14 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ...core import (
-    ArrayNormalizer,
-    Float32Array,
-    GrayscaleConverter,
-    ImageArray,
-    KeypointArray,
-    UInt8Array,
-)
+from ...image_processing import ArrayNormalizer, GrayscaleConverter
+from ...keypoint_array import KeypointArray
+from ...type_alias import Float32Array, ImageArray, UInt8Array
 from ..detector import Detector
 from ..parameters import HarrisParameters
 from ..result import DetectionResult

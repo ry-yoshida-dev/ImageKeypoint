@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ...core import Float32Array
+from ...type_alias import Float32Array
 from .estimation import GeometricEstimation
 from .estimator import RobustEstimator
 from .model import GeometricModel

@@ -5,7 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ..core import ColorBGR, GrayscaleConverter, ImageArray, KeypointArray
+from ..image_processing import GrayscaleConverter
+from ..keypoint_array import KeypointArray
+from ..type_alias import ColorBGR, ImageArray
 
 DEFAULT_KEYPOINT_COLOR: ColorBGR = (0, 255, 0)
 

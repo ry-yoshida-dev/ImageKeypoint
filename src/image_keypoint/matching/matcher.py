@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..core import DescriptorArray, DescriptorKind
+from ..descriptor import DescriptorKind
 from ..detection import DetectionResult
+from ..type_alias import DescriptorArray
 from .backends import KnnSearch
 from .knn_match_array import KnnMatchArray
 from .match_array import MatchArray

@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from ..core import DescriptorKind
+from ..descriptor import DescriptorKind
 
 if TYPE_CHECKING:
     from .parameters import DetectionParameters, HarrisParameters, ShiTomasiParameters

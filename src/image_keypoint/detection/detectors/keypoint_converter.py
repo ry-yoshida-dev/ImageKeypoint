@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import cv2
 import numpy as np
 
-from ...core import KeypointArray
+from ...keypoint_array import KeypointArray
 
 RECORD_DTYPE = np.float64
 ATTRIBUTE_COUNT = 7

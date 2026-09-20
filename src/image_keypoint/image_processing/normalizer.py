@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import numpy.typing as npt
 
-from .type_alias import Float32Array, ImageArray, UInt8Array
+from ..type_alias import Float32Array, ImageArray, UInt8Array
 
 
 class ArrayNormalizer:

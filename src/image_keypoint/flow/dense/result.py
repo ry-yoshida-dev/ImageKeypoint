@@ -5,7 +5,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ...core import ArrayNormalizer, BoolArray, Float32Array, Interpolation
+from ...image_processing import ArrayNormalizer, Interpolation
+from ...type_alias import BoolArray, Float32Array
 
 FULL_TURN = 360.0
 

@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ...core import DescriptorArray, DistanceMetric, Float32Array, IndexArray
+from ...descriptor import DistanceMetric
+from ...type_alias import DescriptorArray, Float32Array, IndexArray
 from ..knn_match_array import KnnMatchArray
 from .distance_calculator import DistanceCalculator
 

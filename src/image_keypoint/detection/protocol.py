@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ..core import ImageArray, MaskArray
+from ..type_alias import ImageArray, MaskArray
 from .result import DetectionResult
 
 

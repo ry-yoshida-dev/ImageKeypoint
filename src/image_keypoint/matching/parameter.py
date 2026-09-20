@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..core import DescriptorKind, DistanceMetric
+from ..descriptor import DescriptorKind, DistanceMetric
 from .backend import MatchBackend
 from .backends import (
     BruteForceKnnSearch,

@@ -5,7 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ...core import GrayscaleConverter, ImageArray, KeypointArray, UInt8Array
+from ...image_processing import GrayscaleConverter
+from ...keypoint_array import KeypointArray
+from ...type_alias import ImageArray, UInt8Array
 from ..detector import Detector
 from ..parameters import ShiTomasiParameters
 from ..result import DetectionResult

@@ -7,16 +7,9 @@ from typing import cast
 import cv2
 import numpy as np
 
-from ...core import (
-    ArrayNormalizer,
-    Float32Array,
-    GrayscaleConverter,
-    ImageArray,
-    ImageValidator,
-    MaskArray,
-    UInt8Array,
-)
 from ...detection import KeypointDetection, ShiTomasiParameters
+from ...image_processing import ArrayNormalizer, GrayscaleConverter, ImageValidator
+from ...type_alias import Float32Array, ImageArray, MaskArray, UInt8Array
 from ..processor import FlowProcessor
 from .algorithm import SparseFlowAlgorithm
 from .parameter import SparseFlowParameters

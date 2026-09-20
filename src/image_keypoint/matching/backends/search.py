@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ...core import DescriptorArray
+from ...type_alias import DescriptorArray
 from ..knn_match_array import KnnMatchArray
 
 

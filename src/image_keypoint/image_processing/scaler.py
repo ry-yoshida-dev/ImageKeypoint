@@ -5,9 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from .array_normalizer import ArrayNormalizer
+from ..type_alias import ImageArray, MaskArray, UInt8Array
 from .interpolation import Interpolation
-from .type_alias import ImageArray, MaskArray, UInt8Array
+from .normalizer import ArrayNormalizer
 
 
 @dataclass(frozen=True)

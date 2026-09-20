@@ -1,25 +1,4 @@
-from .core import (
-    ArrayNormalizer,
-    BoolArray,
-    ColorBGR,
-    DescriptorArray,
-    DescriptorKind,
-    DistanceMetric,
-    Float32Array,
-    Float64Array,
-    GrayscaleConverter,
-    ImageArray,
-    ImageScaler,
-    ImageValidator,
-    IndexArray,
-    Int32Array,
-    Interpolation,
-    Keypoint,
-    KeypointArray,
-    MaskArray,
-    Selector,
-    UInt8Array,
-)
+from .descriptor import DescriptorKind, DistanceMetric
 from .detection import (
     DetectionMethod,
     DetectionParameters,
@@ -44,6 +23,15 @@ from .flow import (
     SparseFlowResult,
     TrackerOutput,
 )
+from .image_processing import (
+    ArrayNormalizer,
+    GrayscaleConverter,
+    ImageScaler,
+    ImageValidator,
+    Interpolation,
+)
+from .keypoint import Keypoint
+from .keypoint_array import KeypointArray
 from .matching import (
     BruteForceKnnSearch,
     DistanceCalculator,
@@ -61,6 +49,19 @@ from .matching import (
     NumpyKnnSearch,
     OutlierFilter,
     RobustEstimator,
+)
+from .type_alias import (
+    BoolArray,
+    ColorBGR,
+    DescriptorArray,
+    Float32Array,
+    Float64Array,
+    ImageArray,
+    IndexArray,
+    Int32Array,
+    MaskArray,
+    Selector,
+    UInt8Array,
 )
 from .visualization import (
     DenseFlowDrawer,

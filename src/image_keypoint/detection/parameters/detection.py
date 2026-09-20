@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from ...core import ImageScaler, Interpolation
+from ...image_processing import ImageScaler, Interpolation
 from ..method import DetectionMethod
 
 if TYPE_CHECKING:

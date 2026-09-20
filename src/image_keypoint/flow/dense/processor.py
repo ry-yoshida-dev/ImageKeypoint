@@ -5,7 +5,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ...core import ArrayNormalizer, GrayscaleConverter, ImageArray, UInt8Array
+from ...image_processing import ArrayNormalizer, GrayscaleConverter
+from ...type_alias import ImageArray, UInt8Array
 from ..processor import FlowProcessor
 from .parameter import FarnebackParameters
 from .result import DenseFlowResult

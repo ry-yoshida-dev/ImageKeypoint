@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ...core import DescriptorArray, DistanceMetric
+from ...descriptor import DistanceMetric
+from ...type_alias import DescriptorArray
 
 
 class DescriptorConverter:

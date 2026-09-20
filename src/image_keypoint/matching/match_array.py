@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..core import BoolArray, Float32Array, IndexArray, Int32Array, Selector
+from ..type_alias import BoolArray, Float32Array, IndexArray, Int32Array, Selector
 
 
 @dataclass(frozen=True)

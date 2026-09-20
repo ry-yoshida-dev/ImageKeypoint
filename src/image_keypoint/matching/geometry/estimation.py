@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ...core import BoolArray, Float64Array
+from ...type_alias import BoolArray, Float64Array
 from .model import GeometricModel
 
 

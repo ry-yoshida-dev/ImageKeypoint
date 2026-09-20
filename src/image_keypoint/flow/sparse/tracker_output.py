@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ...core import Float32Array, UInt8Array
+from ...type_alias import Float32Array, UInt8Array
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,8 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from ...core import ArrayNormalizer, DescriptorArray, ImageArray, UInt8Array
+from ...image_processing import ArrayNormalizer
+from ...type_alias import DescriptorArray, ImageArray, UInt8Array
 from ..detector import Detector
 from ..parameters import DetectionParameters
 from ..result import DetectionResult

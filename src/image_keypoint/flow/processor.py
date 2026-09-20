@@ -3,7 +3,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from ..core import ImageArray, ImageScaler, ImageValidator, MaskArray, UInt8Array
+from ..image_processing import ImageScaler, ImageValidator
+from ..type_alias import ImageArray, MaskArray, UInt8Array
 from .parameter import FlowParameters
 
 

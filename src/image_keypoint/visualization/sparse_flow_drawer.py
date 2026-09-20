@@ -5,8 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ..core import ColorBGR, GrayscaleConverter, ImageArray
 from ..flow import SparseFlowResult
+from ..image_processing import GrayscaleConverter
+from ..type_alias import ColorBGR, ImageArray
 
 DEFAULT_TRACK_COLOR: ColorBGR = (0, 220, 0)
 DEFAULT_LOST_COLOR: ColorBGR = (0, 0, 220)

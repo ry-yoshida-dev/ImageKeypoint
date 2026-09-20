@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ...core import DescriptorArray, DistanceMetric, Float32Array
+from ...descriptor import DistanceMetric
+from ...type_alias import DescriptorArray, Float32Array
 
 BITS_PER_BYTE = 8
 

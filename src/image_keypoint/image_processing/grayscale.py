@@ -3,8 +3,8 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from .array_normalizer import ArrayNormalizer
-from .type_alias import ImageArray
+from ..type_alias import ImageArray
+from .normalizer import ArrayNormalizer
 
 
 class GrayscaleConverter:

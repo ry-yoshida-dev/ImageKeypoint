@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..core import ImageScaler, Interpolation
+from ..image_processing import ImageScaler, Interpolation
 
 
 @dataclass

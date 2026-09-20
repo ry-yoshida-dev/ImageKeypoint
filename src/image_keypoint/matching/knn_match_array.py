@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..core import Float32Array, Int32Array, Selector
+from ..type_alias import Float32Array, Int32Array, Selector
 from .match_array import MatchArray
 
 MINIMUM_RATIO_TEST_NEIGHBORS = 2

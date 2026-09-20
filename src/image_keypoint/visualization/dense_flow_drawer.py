@@ -5,8 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from ..core import ArrayNormalizer, ImageArray, UInt8Array
 from ..flow import DenseFlowResult
+from ..image_processing import ArrayNormalizer
+from ..type_alias import ImageArray, UInt8Array
 
 HUE_RANGE = 180.0
 FULL_TURN = 360.0

@@ -4,8 +4,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..core import DescriptorArray, Float32Array, KeypointArray, Selector
 from ..detection import DetectionResult
+from ..keypoint_array import KeypointArray
+from ..type_alias import DescriptorArray, Float32Array, Selector
 from .geometry import (
     GeometricEstimation,
     GeometricModel,

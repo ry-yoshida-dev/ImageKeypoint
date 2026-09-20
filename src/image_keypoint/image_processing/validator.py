@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .type_alias import ImageArray, MaskArray
+from ..type_alias import ImageArray, MaskArray
 
 
 class ImageValidator:

@@ -9,8 +9,8 @@ holds the `k` neighbours in columns — so every filter is an array expression.
 That layout is what makes the two expensive filters cheap. Lowe's ratio test becomes one
 comparison between two columns instead of a loop over nested match lists, and
 cross-checking becomes two sorts instead of a pairwise scan: `MatchArray.mutual_best`
-returns the same matches as OpenCVKeypoint's `filter_suboptimal_pair` about a hundred
-times faster on a 14000-match set.
+returns the same matches as OpenCVKeypoint's `filter_suboptimal_pair` in `O(n log n)`
+rather than `O(n^2)`.
 
 ## Components
 

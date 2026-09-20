@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
+from ..core import ImageArray, ImageScaler, ImageValidator, MaskArray, UInt8Array
+from .method import DetectionMethod
+from .parameters import DetectionParameters
+from .result import DetectionResult
+
+
+@dataclass(repr=False, eq=False)
+class Detector[ParametersT: DetectionParameters](ABC):
+    """
+    Base class that gives every detector the same scaling and masking behaviour.
+
+    :meth:`detect` is the whole public surface. It validates the inputs, scales the
+    image and mask down to the working resolution, delegates to the subclass, maps the
+    detections back to input-image coordinates, and applies the mask and keypoint cap.
+    Subclasses only implement detection on an already prepared image.
+
+    Because the mask is re-applied at the input resolution after remapping, masking is
+    exact for every method, including the OpenCV backends that ignore the mask argument
+    they are given.
+
+    Attributes
+    ----------
+    parameters : ParametersT
+        Configuration of this detector.
+    """
+
+    parameters: ParametersT
+
+    @property
+    def method(self) -> DetectionMethod:
+        """
+        Algorithm this detector runs.
+
+        Returns
+        -------
+        DetectionMethod
+            Method taken from the parameters.
+        """
+        return self.parameters.method
+
+    @property
+    def image_scaler(self) -> ImageScaler:
+        """
+        Scaler mapping between input and working resolution.
+
+        Returns
+        -------
+        ImageScaler
+            Scaler taken from the parameters.
+        """
+        return self.parameters.image_scaler
+
+    def detect(
+        self,
+        image: ImageArray,
+        mask: MaskArray | None = None,
+    ) -> DetectionResult:
+        """
+        Detect keypoints in an image.
+
+        Parameters
+        ----------
+        image : ImageArray
+            Image with shape ``(H, W)`` or ``(H, W, C)``.
+        mask : MaskArray | None
+            Optional mask with shape ``(H, W)`` in input-image coordinates. Non-zero
+            marks pixels the detector may use.
+
+        Returns
+        -------
+        DetectionResult
+            Keypoints in input-image coordinates, with descriptors when the method
+            provides them.
+
+        Raises
+        ------
+        ValueError
+            If the image rank is unsupported, or if the mask shape does not match the
+            image.
+        """
+        ImageValidator.validate_image(image)
+        height, width = image.shape[:2]
+        if mask is not None:
+            ImageValidator.validate_mask(mask, (height, width))
+
+        scaler = self.image_scaler
+        working_mask = None if mask is None else scaler.scale_mask(mask)
+        result = self._detect_prepared(scaler.scale_image(image), working_mask)
+        result = result.scaled(scaler.inverse_scale_factor)
+
+        if mask is not None:
+            result = result.filtered_by_mask(mask)
+        if self.parameters.max_keypoints is not None:
+            result = result.top_by_response(self.parameters.max_keypoints)
+        return result
+
+    @abstractmethod
+    def _detect_prepared(
+        self,
+        image: ImageArray,
+        mask: UInt8Array | None,
+    ) -> DetectionResult:
+        """
+        Detect keypoints on an image already scaled to the working resolution.
+
+        Parameters
+        ----------
+        image : ImageArray
+            Working image produced by ``image_scaler.scale_image``.
+        mask : UInt8Array | None
+            Working mask produced by ``image_scaler.scale_mask``, with values ``0`` or
+            ``255``. Implementations may pass it to their OpenCV backend or ignore it;
+            :meth:`detect` applies the mask again at the input resolution either way.
+
+        Returns
+        -------
+        DetectionResult
+            Keypoints in working-image coordinates.
+        """
+
+    @abstractmethod
+    def __str__(self) -> str:
+        """
+        Compact single-line summary.
+
+        Returns
+        -------
+        str
+            Detector class and the method it runs.
+        """

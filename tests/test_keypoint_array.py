@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from image_keypoint import Keypoint, KeypointArray
+
+
+def make_array() -> KeypointArray:
+    return KeypointArray.from_coordinates(
+        np.array([[10.0, 20.0], [30.0, 40.0], [50.0, 60.0]]),
+        responses=np.array([0.1, 0.9, 0.5]),
+    )
+
+
+def test_unmeasured_columns_are_nan() -> None:
+    keypoints = KeypointArray.from_coordinates(np.zeros((2, 2)))
+    assert np.all(np.isnan(keypoints.sizes))
+    assert np.all(np.isnan(keypoints.angles))
+    assert not keypoints.is_size_available
+    assert not keypoints.is_angle_available
+
+
+def test_accepts_opencv_corner_layout() -> None:
+    keypoints = KeypointArray.from_coordinates(np.zeros((4, 1, 2), dtype=np.float32))
+    assert keypoints.count == 4
+    assert keypoints.coordinates.shape == (4, 2)
+
+
+def test_rejects_misshapen_coordinates() -> None:
+    with pytest.raises(ValueError, match="coordinates must have shape"):
+        KeypointArray.from_coordinates(np.zeros((4, 3)))
+
+
+def test_rejects_column_length_mismatch() -> None:
+    with pytest.raises(ValueError, match="sizes must have length"):
+        KeypointArray.from_coordinates(np.zeros((3, 2)), sizes=np.zeros(2))
+
+
+def test_columns_are_float32_and_int32() -> None:
+    keypoints = make_array()
+    assert keypoints.coordinates.dtype == np.float32
+    assert keypoints.sizes.dtype == np.float32
+    assert keypoints.octaves.dtype == np.int32
+    assert keypoints.class_ids.dtype == np.int32
+
+
+def test_integer_index_returns_one_record() -> None:
+    keypoint = make_array()[1]
+    assert isinstance(keypoint, Keypoint)
+    assert keypoint.x == 30.0
+    assert keypoint.y == 40.0
+
+
+def test_select_preserves_selector_order() -> None:
+    selected = make_array().select(np.array([2, 0]))
+    assert selected.coordinates.tolist() == [[50.0, 60.0], [10.0, 20.0]]
+
+
+def test_boolean_selection_filters_rows() -> None:
+    selected = make_array().select(np.array([True, False, True]))
+    assert selected.count == 2
+
+
+def test_scaled_multiplies_coordinates_and_sizes() -> None:
+    keypoints = KeypointArray.from_coordinates(
+        np.array([[10.0, 20.0]]),
+        sizes=np.array([4.0]),
+        angles=np.array([45.0]),
+    )
+    scaled = keypoints.scaled(2.0)
+    assert scaled.coordinates.tolist() == [[20.0, 40.0]]
+    assert scaled.sizes.tolist() == [8.0]
+    assert scaled.angles.tolist() == [45.0]
+
+
+def test_scaled_by_one_returns_same_instance() -> None:
+    keypoints = make_array()
+    assert keypoints.scaled(1.0) is keypoints
+
+
+def test_scaled_rejects_non_positive_factor() -> None:
+    with pytest.raises(ValueError, match="factor must be positive"):
+        make_array().scaled(0.0)
+
+
+def test_translated_shifts_positions_only() -> None:
+    translated = make_array().translated(5.0, -5.0)
+    assert translated.coordinates.tolist() == [
+        [15.0, 15.0],
+        [35.0, 35.0],
+        [55.0, 55.0],
+    ]
+
+
+def test_within_mask_marks_allowed_pixels() -> None:
+    mask = np.zeros((100, 100), dtype=np.uint8)
+    mask[15:25, 5:15] = 1
+    assert make_array().within_mask(mask).tolist() == [True, False, False]
+
+
+def test_within_mask_excludes_out_of_bounds() -> None:
+    mask = np.ones((30, 30), dtype=np.uint8)
+    assert make_array().within_mask(mask).tolist() == [True, False, False]
+
+
+def test_inside_bounds_uses_half_open_interval() -> None:
+    keypoints = KeypointArray.from_coordinates(np.array([[0.0, 0.0], [10.0, 5.0]]))
+    assert keypoints.inside_bounds(height=5, width=10).tolist() == [True, False]
+
+
+def test_sorted_by_response_is_descending() -> None:
+    assert make_array().sorted_by_response().responses.tolist() == pytest.approx(
+        [0.9, 0.5, 0.1], abs=1e-6
+    )
+
+
+def test_unknown_responses_sort_last() -> None:
+    keypoints = KeypointArray.from_coordinates(
+        np.zeros((3, 2)),
+        responses=np.array([np.nan, 1.0, 0.5]),
+    )
+    order = keypoints.response_order()
+    assert order.tolist()[-1] == 0
+
+
+def test_top_by_response_keeps_strongest() -> None:
+    top = make_array().top_by_response(1)
+    assert top.count == 1
+    assert top.coordinates.tolist() == [[30.0, 40.0]]
+
+
+def test_top_by_response_beyond_count_returns_same_instance() -> None:
+    keypoints = make_array()
+    assert keypoints.top_by_response(99) is keypoints
+
+
+def test_structured_array_round_trip() -> None:
+    keypoints = make_array()
+    restored = KeypointArray.from_structured_array(keypoints.to_structured_array())
+    assert np.array_equal(restored.coordinates, keypoints.coordinates)
+    assert np.array_equal(restored.responses, keypoints.responses)
+
+
+def test_concatenate_joins_in_order() -> None:
+    joined = KeypointArray.concatenate([make_array(), make_array()])
+    assert joined.count == 6
+
+
+def test_concatenate_of_nothing_is_empty() -> None:
+    assert KeypointArray.concatenate([]).is_empty
+
+
+def test_empty_array_supports_every_operation() -> None:
+    keypoints = KeypointArray.empty()
+    assert keypoints.count == 0
+    assert keypoints.is_empty
+    assert keypoints.sorted_by_response().count == 0
+    assert keypoints.within_mask(np.ones((5, 5), dtype=np.uint8)).tolist() == []
+    assert keypoints.scaled(2.0).count == 0

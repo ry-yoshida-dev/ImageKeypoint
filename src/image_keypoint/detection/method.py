@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 from ..descriptor import DescriptorKind
 
 if TYPE_CHECKING:
-    from .parameters import DetectionParameters, HarrisParameters, ShiTomasiParameters
+    from .parameters import DetectionParameters
 
-    type ParameterClass = type[DetectionParameters | HarrisParameters | ShiTomasiParameters]
+    type ParameterClass = type[DetectionParameters]
 
 
 class DetectionMethod(Enum):
@@ -42,7 +42,7 @@ class DetectionMethod(Enum):
     HARRIS : DetectionMethod
         Harris corner response. Corners only.
     SHI_TOMASI : DetectionMethod
-        Minimum-eigenvalue corners from ``cv2.goodFeaturesToTrack``. Corners only.
+        Minimum-eigenvalue corner response. Corners only.
     """
 
     SIFT = "SIFT"
@@ -65,10 +65,16 @@ class DetectionMethod(Enum):
         Enabling ``DetectionParameters.is_brief_applied`` adds binary descriptors to a
         method reported here as ``NONE``.
 
+        This is the method's default family, not necessarily the one a given
+        configuration produces: ``AkazeParameters.descriptor_type`` selects between
+        binary and real-valued descriptors, and ``AKAZE`` is reported as ``BINARY``
+        here. Read ``DetectionResult.descriptor_kind``, which reflects the block that
+        was actually computed, when configuring a matcher from a detection.
+
         Returns
         -------
         DescriptorKind
-            Family of the descriptors returned alongside the keypoints.
+            Family of the descriptors this method returns by default.
         """
         match self:
             case DetectionMethod.SIFT | DetectionMethod.KAZE:
@@ -95,13 +101,18 @@ class DetectionMethod(Enum):
         """
         Whether BRIEF descriptors can be attached to this method's keypoints.
 
-        BRIEF needs no scale or orientation from the detector, so it can extend any
-        corner or blob detector that OpenCV drives through ``cv2.Feature2D``.
+        BRIEF needs no scale or orientation from the detector, so it can describe the
+        keypoints of any corner or blob detector that OpenCV drives through
+        ``cv2.Feature2D``. It also stands in for a binary descriptor the method computes
+        itself, which is a way to compare ORB's or BRISK's keypoints under a descriptor
+        neither of them chose. The float-descriptor methods are excluded: their
+        descriptors are the reason to select them.
 
         Returns
         -------
         bool
-            ``True`` for the corner and blob detectors that produce no descriptors.
+            ``True`` for FAST, AGAST, MSER and SimpleBlob, which produce no descriptors,
+            and for ORB and BRISK, whose binary descriptors BRIEF can replace.
         """
         return self in (
             DetectionMethod.FAST,
@@ -165,22 +176,28 @@ class DetectionMethod(Enum):
         """
         Parameter class that configures this method.
 
+        Every method has its own class, so the options it accepts are the options its
+        OpenCV backend accepts. Instantiate the returned class and call
+        ``build_detector`` on it.
+
         Returns
         -------
         ParameterClass
-            ``HarrisParameters`` for Harris, ``ShiTomasiParameters`` for Shi-Tomasi and
-            ``DetectionParameters`` for every ``cv2.Feature2D`` method.
+            Subclass of ``DetectionParameters`` named after this method.
         """
-        match self:
-            case DetectionMethod.HARRIS:
-                from .parameters import HarrisParameters
+        from . import parameters
 
-                return HarrisParameters
-            case DetectionMethod.SHI_TOMASI:
-                from .parameters import ShiTomasiParameters
-
-                return ShiTomasiParameters
-            case _:
-                from .parameters import DetectionParameters
-
-                return DetectionParameters
+        classes: dict[DetectionMethod, ParameterClass] = {
+            DetectionMethod.SIFT: parameters.SiftParameters,
+            DetectionMethod.ORB: parameters.OrbParameters,
+            DetectionMethod.BRISK: parameters.BriskParameters,
+            DetectionMethod.AKAZE: parameters.AkazeParameters,
+            DetectionMethod.KAZE: parameters.KazeParameters,
+            DetectionMethod.FAST: parameters.FastParameters,
+            DetectionMethod.AGAST: parameters.AgastParameters,
+            DetectionMethod.MSER: parameters.MserParameters,
+            DetectionMethod.SIMPLE_BLOB: parameters.SimpleBlobParameters,
+            DetectionMethod.HARRIS: parameters.HarrisParameters,
+            DetectionMethod.SHI_TOMASI: parameters.ShiTomasiParameters,
+        }
+        return classes[self]

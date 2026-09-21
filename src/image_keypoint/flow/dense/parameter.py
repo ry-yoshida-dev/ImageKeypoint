@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from ..parameter import FlowParameters
 
 
-@dataclass
+@dataclass(frozen=True)
 class FarnebackParameters(FlowParameters):
     """
     Configuration of the Farneback dense optical flow algorithm.

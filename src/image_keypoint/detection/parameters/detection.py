@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ...image_processing import ImageScaler, Interpolation
@@ -10,98 +11,92 @@ if TYPE_CHECKING:
     from ..protocol import KeypointDetection
 
 
-@dataclass
-class DetectionParameters:
+@dataclass(frozen=True)
+class DetectionParameters(ABC):
     """
-    Settings shared by every detector, and the full configuration of the
-    ``cv2.Feature2D`` methods.
+    Settings every detector shares, regardless of which backend drives it.
 
-    Harris and Shi-Tomasi extend this class with their own options; see
-    :class:`HarrisParameters` and :class:`ShiTomasiParameters`.
+    This class is abstract: each detection method has its own subclass carrying that
+    method's own options, so a setting that reaches this package always reaches the
+    OpenCV call behind it. Pick the subclass named after the method, or read it from
+    ``DetectionMethod.parameter_class``.
 
     Attributes
     ----------
     method : DetectionMethod
-        Algorithm to run.
+        Algorithm to run. Each subclass pins this to the method it configures.
     scale_factor : float
         Multiplier applied to the image before detection. Detection runs on the scaled
         working image and coordinates are mapped back to the input resolution, so a
         value below ``1.0`` trades keypoint precision for speed.
     interpolation : Interpolation
         Interpolation used when scaling the image.
-    is_brief_applied : bool
-        Whether to attach BRIEF descriptors to methods that produce none. Requires an
-        OpenCV build with ``xfeatures2d`` and a method for which
-        ``DetectionMethod.is_brief_supported`` holds.
     max_keypoints : int | None
-        Optional cap on the number of keypoints returned, keeping the strongest by
-        detector response. ``None`` returns every detection.
-    image_scaler : ImageScaler
-        Built during initialisation from ``scale_factor`` and ``interpolation``.
+        Optional cap applied to the keypoints this package returns, keeping the
+        strongest by detector response, which also orders the result by descending
+        response whether or not the cap binds. This is a cap on the result, not on the
+        search: a method with its own feature budget, such as
+        ``OrbParameters.feature_count``, should be limited there instead so that the
+        detector itself does less work. ``None`` returns every detection in detector
+        order.
     """
 
-    method: DetectionMethod = DetectionMethod.SIFT
+    method: DetectionMethod
     scale_factor: float = 1.0
     interpolation: Interpolation = Interpolation.LINEAR
-    is_brief_applied: bool = False
     max_keypoints: int | None = None
-    image_scaler: ImageScaler = field(init=False)
 
     def __post_init__(self) -> None:
-        self._validate()
-        self.image_scaler = ImageScaler(
-            scale_factor=self.scale_factor,
-            interpolation=self.interpolation,
-        )
-
-    def _validate(self) -> None:
-        """
-        Check the shared settings.
-
-        Raises
-        ------
-        ValueError
-            If ``scale_factor`` is not positive, if ``max_keypoints`` is not positive,
-            or if BRIEF is requested for a method that cannot accept it.
-        """
         if self.scale_factor <= 0.0:
             raise ValueError(f"scale_factor must be positive, got {self.scale_factor}")
         if self.max_keypoints is not None and self.max_keypoints <= 0:
             raise ValueError(f"max_keypoints must be positive when set, got {self.max_keypoints}")
-        if self.is_brief_applied and not self.method.is_brief_supported:
-            supported = ", ".join(
-                candidate.value for candidate in DetectionMethod if candidate.is_brief_supported
-            )
-            raise ValueError(
-                f"BRIEF descriptors are not available for {self.method.value}. "
-                f"Supported methods: {supported}"
-            )
 
+    @property
+    def image_scaler(self) -> ImageScaler:
+        """
+        Scaler mapping between input and working resolution.
+
+        Derived from ``scale_factor`` and ``interpolation`` on every read rather than
+        built once, so that it cannot be left describing settings the instance no longer
+        holds. Building one is two field assignments and a comparison.
+
+        Returns
+        -------
+        ImageScaler
+            Scaler for this configuration.
+        """
+        return ImageScaler(
+            scale_factor=self.scale_factor,
+            interpolation=self.interpolation,
+        )
+
+    @abstractmethod
     def build_detector(self) -> KeypointDetection:
         """
         Build the detector these parameters configure.
 
-        The declared type is the :class:`KeypointDetection` protocol so that the
-        method-specific subclasses can narrow it to their own detector. This class
-        returns a ``Feature2DDetector``; construct that class directly when the
-        concrete type is needed.
-
         Returns
         -------
         KeypointDetection
-            Detector for the configured ``cv2.Feature2D`` method.
+            Detector bound to this configuration.
+        """
+
+    def _require_method(self, expected: DetectionMethod) -> None:
+        """
+        Check that ``method`` still names the algorithm this subclass configures.
+
+        Parameters
+        ----------
+        expected : DetectionMethod
+            Method this parameter class exists for.
 
         Raises
         ------
         ValueError
-            If ``method`` is Harris or Shi-Tomasi, which need their own parameter class
-            and reject the plain base configuration.
+            If ``method`` was overridden with a different algorithm.
         """
-        if not self.method.is_feature2d_backed:
+        if self.method is not expected:
             raise ValueError(
-                f"{self.method.value} needs {self.method.parameter_class.__name__} "
-                "rather than DetectionParameters"
+                f"{type(self).__name__} configures {expected.value}, got method={self.method.value}"
             )
-        from ..detectors import Feature2DDetector
-
-        return Feature2DDetector(parameters=self)

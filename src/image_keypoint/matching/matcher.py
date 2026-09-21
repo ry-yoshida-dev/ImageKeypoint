@@ -6,6 +6,7 @@ from ..descriptor import DescriptorKind
 from ..detection import DetectionResult
 from ..type_alias import DescriptorArray
 from .backends import KnnSearch
+from .cross_check import CrossCheckFilter
 from .knn_match_array import KnnMatchArray
 from .match_array import MatchArray
 from .matched_pair import MatchedPair
@@ -19,8 +20,9 @@ class KeypointMatcher:
 
     The pipeline is fixed and every stage is an array operation: retrieve the ``k``
     nearest neighbours, reduce them to one match per query with either the ratio test or
-    the nearest neighbour, optionally keep only mutually closest matches, optionally
-    drop matches beyond a distance bound, and order the survivors by distance.
+    the nearest neighbour, optionally cross-check against a gallery-to-query pass,
+    optionally drop matches beyond a distance bound, and order the survivors by
+    distance.
 
     Attributes
     ----------
@@ -28,13 +30,18 @@ class KeypointMatcher:
         Configuration of the pipeline.
     search : KnnSearch
         Nearest-neighbour backend built during initialisation.
+    cross_check_filter : CrossCheckFilter
+        Gallery-to-query filter built during initialisation. Used only when
+        ``parameters.is_cross_check_enabled`` is set.
     """
 
     parameters: MatchingParameters
     search: KnnSearch = field(init=False)
+    cross_check_filter: CrossCheckFilter = field(init=False)
 
     def __post_init__(self) -> None:
         self.search = self.parameters.build_search()
+        self.cross_check_filter = CrossCheckFilter(search=self.search)
 
     def search_neighbors(
         self,
@@ -73,6 +80,11 @@ class KeypointMatcher:
         """
         Match two descriptor blocks and apply the configured filters.
 
+        Only the neighbours the configured filters read are retrieved, so a pipeline
+        with the ratio test disabled runs a one-neighbour search rather than retrieving
+        ``parameters.neighbor_count`` of them and discarding all but the nearest. Use
+        :meth:`search_neighbors` to retrieve the full configured depth.
+
         Parameters
         ----------
         query_descriptors : DescriptorArray
@@ -85,13 +97,21 @@ class KeypointMatcher:
         MatchArray
             Surviving matches, ordered by ascending descriptor distance.
         """
-        neighbors = self.search_neighbors(query_descriptors, gallery_descriptors)
+        neighbors = self.search.search(
+            query_descriptors,
+            gallery_descriptors,
+            self.parameters.required_neighbor_count,
+        )
         if self.parameters.is_ratio_test_enabled:
             matches = neighbors.apply_ratio_test(self.parameters.ratio_threshold)
         else:
             matches = neighbors.best()
-        if self.parameters.is_mutual_best_enabled:
-            matches = matches.mutual_best()
+        if self.parameters.is_cross_check_enabled:
+            matches = self.cross_check_filter.filter(
+                matches,
+                query_descriptors,
+                gallery_descriptors,
+            )
         if self.parameters.max_distance is not None:
             matches = matches.filtered_by_distance(self.parameters.max_distance)
         return matches.sorted_by_distance()
@@ -108,32 +128,35 @@ class KeypointMatcher:
         ----------
         query : DetectionResult
             Detections in the query image. Must carry descriptors of the configured
-            kind.
+            kind, unless it is empty.
         gallery : DetectionResult
             Detections in the gallery image. Must carry descriptors of the configured
-            kind.
+            kind, unless it is empty.
 
         Returns
         -------
         MatchedPair
             Both detection results and the matches between them, ordered by ascending
-            descriptor distance.
+            descriptor distance. The match set is empty when either side detected
+            nothing, since a method that found nothing is a normal outcome and the
+            widths of two descriptor blocks only have to agree once both exist.
 
         Raises
         ------
         ValueError
-            If either result carries no descriptors, if their descriptor kinds disagree
-            with ``parameters.descriptor_kind``, or if their descriptor widths differ.
+            If a result holding keypoints carries no descriptors, if their descriptor
+            kinds disagree with ``parameters.descriptor_kind``, or if their descriptor
+            widths differ.
         """
         self._validate_side(query, "query")
         self._validate_side(gallery, "gallery")
+        if query.descriptors is None or gallery.descriptors is None:
+            return MatchedPair(query=query, gallery=gallery, matches=MatchArray.empty())
         if query.descriptor_dimension != gallery.descriptor_dimension:
             raise ValueError(
                 "query and gallery descriptors must have the same width, got "
                 f"{query.descriptor_dimension} and {gallery.descriptor_dimension}"
             )
-        if query.descriptors is None or gallery.descriptors is None:
-            return MatchedPair(query=query, gallery=gallery, matches=MatchArray.empty())
         return MatchedPair(
             query=query,
             gallery=gallery,
@@ -187,7 +210,7 @@ class KeypointMatcher:
             name
             for name, is_enabled in (
                 ("ratio_test", self.parameters.is_ratio_test_enabled),
-                ("mutual_best", self.parameters.is_mutual_best_enabled),
+                ("cross_check", self.parameters.is_cross_check_enabled),
                 ("max_distance", self.parameters.max_distance is not None),
             )
             if is_enabled

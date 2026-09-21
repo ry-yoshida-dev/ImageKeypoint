@@ -4,12 +4,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ...read_only_array import ReadOnlyArray
 from ...type_alias import BoolArray, Float32Array, Selector
 
 EMPTY_STATISTIC = np.nan
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class SparseFlowResult:
     """
     Per-keypoint tracking from one frame to the next.
@@ -61,10 +62,10 @@ class SparseFlowResult:
             raise ValueError(f"is_tracked must have length {count}, got {is_tracked.shape[0]}")
         if errors.shape[0] != count:
             raise ValueError(f"errors must have length {count}, got {errors.shape[0]}")
-        object.__setattr__(self, "source_coordinates", source)
-        object.__setattr__(self, "target_coordinates", target)
-        object.__setattr__(self, "is_tracked", is_tracked)
-        object.__setattr__(self, "errors", errors)
+        object.__setattr__(self, "source_coordinates", ReadOnlyArray.of(source))
+        object.__setattr__(self, "target_coordinates", ReadOnlyArray.of(target))
+        object.__setattr__(self, "is_tracked", ReadOnlyArray.of(is_tracked))
+        object.__setattr__(self, "errors", ReadOnlyArray.of(errors))
 
     @classmethod
     def empty(cls) -> SparseFlowResult:
@@ -146,7 +147,8 @@ class SparseFlowResult:
         Float32Array
             Array with shape ``(N,)``.
         """
-        return np.linalg.norm(self.displacements, axis=1).astype(np.float32)
+        displacements = self.displacements
+        return np.hypot(displacements[:, 0], displacements[:, 1])
 
     @property
     def mean_displacement(self) -> Float32Array:
@@ -177,7 +179,7 @@ class SparseFlowResult:
         """
         if self.tracked_count == 0:
             return np.full(2, EMPTY_STATISTIC, dtype=np.float32)
-        return np.median(self.displacements[self.is_tracked], axis=0).astype(np.float32)
+        return np.median(self.displacements[self.is_tracked], axis=0)
 
     @property
     def displacement_deviation(self) -> Float32Array:

@@ -4,11 +4,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ...read_only_array import ReadOnlyArray
 from ...type_alias import BoolArray, Float64Array
 from .model import GeometricModel
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class GeometricEstimation:
     """
     Outcome of fitting a geometric relation to matched coordinates.
@@ -37,8 +38,8 @@ class GeometricEstimation:
         is_inlier = np.ascontiguousarray(self.is_inlier, dtype=np.bool_).reshape(-1)
         if matrix.ndim != 2:
             raise ValueError(f"matrix must be 2-D, got shape {matrix.shape}")
-        object.__setattr__(self, "matrix", matrix)
-        object.__setattr__(self, "is_inlier", is_inlier)
+        object.__setattr__(self, "matrix", ReadOnlyArray.of(matrix))
+        object.__setattr__(self, "is_inlier", ReadOnlyArray.of(is_inlier))
 
     @property
     def inlier_count(self) -> int:

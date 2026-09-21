@@ -7,8 +7,6 @@ from image_keypoint import (
     DenseFlowDrawer,
     DenseFlowResult,
     DescriptorKind,
-    DetectionMethod,
-    DetectionParameters,
     ImageArray,
     KeypointArray,
     KeypointDrawer,
@@ -16,6 +14,7 @@ from image_keypoint import (
     MatchDrawer,
     MatchingParameters,
     SideBySideLayout,
+    SiftParameters,
     SparseFlowDrawer,
     SparseFlowResult,
 )
@@ -24,15 +23,7 @@ CHANNEL_COUNT = 3
 
 
 def test_keypoint_drawer_returns_a_colour_copy(textured_image: ImageArray) -> None:
-    keypoints = (
-        DetectionParameters(
-            method=DetectionMethod.SIFT,
-            max_keypoints=30,
-        )
-        .build_detector()
-        .detect(textured_image)
-        .keypoints
-    )
+    keypoints = SiftParameters(max_keypoints=30).build_detector().detect(textured_image).keypoints
     canvas = KeypointDrawer().draw(textured_image, keypoints)
     assert canvas.shape == (*textured_image.shape[:2], CHANNEL_COUNT)
     assert canvas.dtype == np.uint8
@@ -56,10 +47,7 @@ def test_match_drawer_composes_both_images(
     textured_image: ImageArray,
     warped_image: ImageArray,
 ) -> None:
-    detector = DetectionParameters(
-        method=DetectionMethod.SIFT,
-        max_keypoints=200,
-    ).build_detector()
+    detector = SiftParameters(max_keypoints=200).build_detector()
     matcher = KeypointMatcher(parameters=MatchingParameters(descriptor_kind=DescriptorKind.FLOAT))
     pair = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
     canvas = MatchDrawer(layout=layout, max_matches=20).draw(textured_image, warped_image, pair)

@@ -4,19 +4,25 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 from ..image_processing import ImageScaler, ImageValidator
-from ..type_alias import ImageArray, MaskArray, UInt8Array
+from ..type_alias import ImageArray, MaskArray
 from .parameter import FlowParameters
+from .prepared_frames import PreparedFrames
 
 
 @dataclass(repr=False, eq=False)
-class FlowProcessor[ParametersT: FlowParameters, ResultT](ABC):
+class FlowProcessor[ParametersT: FlowParameters](ABC):
     """
     Base class that gives every flow processor the same validation and scaling.
 
-    :meth:`run` validates the frame pair, scales both frames and the mask to the working
-    resolution, delegates to the subclass, and leaves the subclass to map its own result
-    back to the input resolution, since dense and sparse results are restored
-    differently.
+    Subclasses declare their own ``run``, because what a caller may pass differs between
+    them: dense flow takes a frame pair, sparse flow also accepts the points to track.
+    What they share is :meth:`prepare`, which validates the pair and scales both frames
+    to the working resolution.
+
+    Channel conversion is deliberately left to the subclass. RLOF needs the same frame
+    in two layouts — colour for the tracker, grayscale for the estimate seeding it — so
+    a single layout fixed here would have it convert one into the other and put a
+    grayscale input through a colour round trip to get back where it started.
 
     Attributes
     ----------
@@ -38,14 +44,19 @@ class FlowProcessor[ParametersT: FlowParameters, ResultT](ABC):
         """
         return self.parameters.image_scaler
 
-    def run(
+    def validate(
         self,
         source_image: ImageArray,
         target_image: ImageArray,
         mask: MaskArray | None = None,
-    ) -> ResultT:
+    ) -> None:
         """
-        Compute optical flow from one frame to the next.
+        Check that a frame pair and its mask can be processed.
+
+        :meth:`prepare` calls this first, so a caller that only prepares need not. It is
+        separate so that a processor which may finish without touching the frames — as
+        sparse tracking does when it is given no keypoints — can still reject bad input
+        before taking that shortcut.
 
         Parameters
         ----------
@@ -54,13 +65,7 @@ class FlowProcessor[ParametersT: FlowParameters, ResultT](ABC):
         target_image : ImageArray
             Second frame, with the same spatial shape as ``source_image``.
         mask : MaskArray | None
-            Optional mask with shape ``(H, W)`` in input-frame coordinates. Non-zero
-            marks the region of interest. How it is used depends on the processor.
-
-        Returns
-        -------
-        ResultT
-            Flow result in input-frame coordinates.
+            Optional mask with shape ``(H, W)`` in input-frame coordinates.
 
         Raises
         ------
@@ -69,61 +74,50 @@ class FlowProcessor[ParametersT: FlowParameters, ResultT](ABC):
             match them.
         """
         ImageValidator.validate_image_pair(source_image, target_image)
-        height, width = source_image.shape[:2]
         if mask is not None:
-            ImageValidator.validate_mask(mask, (height, width))
+            ImageValidator.validate_mask(mask, source_image.shape[:2])
 
-        scaler = self.image_scaler
-        return self._run_prepared(
-            self._prepare_frame(scaler.scale_image(source_image)),
-            self._prepare_frame(scaler.scale_image(target_image)),
-            None if mask is None else scaler.scale_mask(mask),
-            (height, width),
-        )
-
-    @abstractmethod
-    def _prepare_frame(self, image: ImageArray) -> ImageArray:
-        """
-        Convert a scaled frame into the channel layout the backend needs.
-
-        Parameters
-        ----------
-        image : ImageArray
-            Frame already scaled to the working resolution.
-
-        Returns
-        -------
-        ImageArray
-            Frame ready for the backend.
-        """
-
-    @abstractmethod
-    def _run_prepared(
+    def prepare(
         self,
         source_image: ImageArray,
         target_image: ImageArray,
-        mask: UInt8Array | None,
-        original_shape: tuple[int, int],
-    ) -> ResultT:
+        mask: MaskArray | None = None,
+    ) -> PreparedFrames:
         """
-        Compute flow on prepared frames and restore the input resolution.
+        Validate a frame pair and bring it to the working resolution.
 
         Parameters
         ----------
         source_image : ImageArray
-            Prepared first frame at working resolution.
+            First frame, with shape ``(H, W)`` or ``(H, W, C)``.
         target_image : ImageArray
-            Prepared second frame at working resolution.
-        mask : UInt8Array | None
-            Prepared mask at working resolution, with values ``0`` or ``255``.
-        original_shape : tuple[int, int]
-            ``(height, width)`` of the input frames, for mapping the result back.
+            Second frame, with the same spatial shape as ``source_image``.
+        mask : MaskArray | None
+            Optional mask with shape ``(H, W)`` in input-frame coordinates. Validated
+            against the frames and not otherwise used here; neither backend can
+            restrict its computation to a region.
 
         Returns
         -------
-        ResultT
-            Flow result in input-frame coordinates.
+        PreparedFrames
+            Scaled frames in their input channel layout, and the input resolution needed
+            to map results back.
+
+        Raises
+        ------
+        ValueError
+            If the frames are misshapen or disagree in size, or if the mask does not
+            match them.
         """
+        self.validate(source_image, target_image, mask)
+        height, width = source_image.shape[:2]
+        scaler = self.image_scaler
+        return PreparedFrames(
+            source=scaler.scale_image(source_image),
+            target=scaler.scale_image(target_image),
+            original_height=height,
+            original_width=width,
+        )
 
     @abstractmethod
     def __str__(self) -> str:

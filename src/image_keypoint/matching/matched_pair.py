@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 
 from ..detection import DetectionResult
 from ..keypoint_array import KeypointArray
+from ..read_only_array import ReadOnlyArray
 from ..type_alias import DescriptorArray, Float32Array, Selector
 from .geometry import (
     GeometricEstimation,
@@ -16,14 +18,18 @@ from .geometry import (
 from .match_array import MatchArray
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class MatchedPair:
     """
     Two detection results and the matches between them.
 
     The matched coordinates are gathered by fancy-indexing the keypoint columns, so
     every derived quantity, from the raw correspondences to the displacement statistics,
-    is one array expression over the whole match set.
+    is one array expression over the whole match set. That gather is cached, because
+    almost everything here reads it and a pair is immutable: asking for the
+    displacements, their median and a geometric fit gathers the coordinates once
+    between them, not three times. The cached arrays are read-only, so a caller cannot
+    edit one and leave the others describing the old values.
 
     Attributes
     ----------
@@ -67,7 +73,7 @@ class MatchedPair:
         """
         return self.gallery.keypoints.select(self.matches.gallery_indices)
 
-    @property
+    @cached_property
     def query_coordinates(self) -> Float32Array:
         """
         Query positions in match order.
@@ -77,9 +83,9 @@ class MatchedPair:
         Float32Array
             Array with shape ``(M, 2)``.
         """
-        return self.query.keypoints.coordinates[self.matches.query_indices]
+        return ReadOnlyArray.of(self.query.keypoints.coordinates[self.matches.query_indices])
 
-    @property
+    @cached_property
     def gallery_coordinates(self) -> Float32Array:
         """
         Gallery positions in match order.
@@ -89,7 +95,7 @@ class MatchedPair:
         Float32Array
             Array with shape ``(M, 2)``.
         """
-        return self.gallery.keypoints.coordinates[self.matches.gallery_indices]
+        return ReadOnlyArray.of(self.gallery.keypoints.coordinates[self.matches.gallery_indices])
 
     @property
     def query_descriptors(self) -> DescriptorArray:
@@ -129,7 +135,7 @@ class MatchedPair:
             raise ValueError("the gallery detection result carries no descriptors")
         return self.gallery.descriptors[self.matches.gallery_indices]
 
-    @property
+    @cached_property
     def displacements(self) -> Float32Array:
         """
         Vector from each query keypoint to its gallery keypoint.
@@ -139,7 +145,7 @@ class MatchedPair:
         Float32Array
             Array with shape ``(M, 2)`` holding ``(dx, dy)`` per match.
         """
-        return self.gallery_coordinates - self.query_coordinates
+        return ReadOnlyArray.of(self.gallery_coordinates - self.query_coordinates)
 
     @property
     def displacement_magnitudes(self) -> Float32Array:
@@ -151,7 +157,8 @@ class MatchedPair:
         Float32Array
             Array with shape ``(M,)``.
         """
-        return np.linalg.norm(self.displacements, axis=1).astype(np.float32)
+        displacements = self.displacements
+        return np.hypot(displacements[:, 0], displacements[:, 1])
 
     @property
     def mean_displacement(self) -> Float32Array:
@@ -179,7 +186,7 @@ class MatchedPair:
         """
         if self.matches.is_empty:
             return np.full(2, np.nan, dtype=np.float32)
-        return np.median(self.displacements, axis=0).astype(np.float32)
+        return np.median(self.displacements, axis=0)
 
     def __len__(self) -> int:
         """

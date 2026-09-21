@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from .keypoint import UNKNOWN_ATTRIBUTE, UNKNOWN_INDEX, Keypoint
+from .read_only_array import ReadOnlyArray
+from .top_selection import TopSelection
 from .type_alias import (
     BoolArray,
     Float32Array,
@@ -28,7 +30,7 @@ STRUCTURED_DTYPE = np.dtype(
 )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class KeypointArray:
     """
     A batch of keypoints held as parallel NumPy arrays.
@@ -73,7 +75,7 @@ class KeypointArray:
         if coordinates.ndim != 2 or coordinates.shape[1] != 2:
             raise ValueError(f"coordinates must have shape (N, 2), got {tuple(coordinates.shape)}")
         count = int(coordinates.shape[0])
-        object.__setattr__(self, "coordinates", coordinates)
+        object.__setattr__(self, "coordinates", ReadOnlyArray.of(coordinates))
         object.__setattr__(self, "sizes", self._as_float_column(self.sizes, count, "sizes"))
         object.__setattr__(self, "angles", self._as_float_column(self.angles, count, "angles"))
         object.__setattr__(
@@ -525,7 +527,7 @@ class KeypointArray:
             raise ValueError(f"count must not be negative, got {count}")
         if count >= self.count:
             return self
-        return self.select(self.response_order()[:count])
+        return self.select(self.strongest_indices(count))
 
     def to_structured_array(self) -> np.ndarray:
         """
@@ -581,8 +583,64 @@ class KeypointArray:
         IndexArray
             Permutation of ``range(N)``.
         """
-        responses = np.where(np.isnan(self.responses), -np.inf, self.responses)
-        return np.argsort(-responses, kind="stable")
+        return np.argsort(-self._ranking_scores(), kind="stable")
+
+    def strongest_indices(self, count: int, is_kept: BoolArray | None = None) -> IndexArray:
+        """
+        Rows of the strongest keypoints, optionally restricted to a subset.
+
+        Only the requested rows are ordered, so the cost is linear in ``N`` plus a sort
+        of ``count`` entries rather than a full sort. Taking a subset and a cap together
+        is what lets a detector apply its mask and its keypoint cap in one gather.
+
+        Responses are negated and ranked upwards, so an unknown response — already
+        ``-inf`` — sorts last.
+
+        A subset is taken by ranking only the rows it holds, not by penalising the rows
+        it excludes. An excluded row and a kept row whose response is unknown would
+        otherwise both rank at positive infinity, and a tie between the two could return
+        the excluded one.
+
+        Parameters
+        ----------
+        count : int
+            Number of rows to return. The result is shorter when fewer rows qualify.
+        is_kept : BoolArray | None
+            Optional mask with shape ``(N,)`` restricting which rows may be returned.
+            ``None`` considers every row.
+
+        Returns
+        -------
+        IndexArray
+            At most ``count`` row indices, ordered by descending response with unknown
+            responses last and ties broken towards the lower row index.
+
+        Raises
+        ------
+        ValueError
+            If ``count`` is negative, or if ``is_kept`` has the wrong length.
+        """
+        if count < 0:
+            raise ValueError(f"count must not be negative, got {count}")
+        penalties = -self._ranking_scores()
+        if is_kept is None:
+            return TopSelection.lowest(penalties, min(count, self.count))
+        if is_kept.shape != (self.count,):
+            raise ValueError(f"is_kept must have shape ({self.count},), got {is_kept.shape}")
+        candidates: IndexArray = np.flatnonzero(is_kept)
+        available = min(count, int(candidates.shape[0]))
+        return candidates[TopSelection.lowest(penalties[candidates], available)]
+
+    def _ranking_scores(self) -> Float32Array:
+        """
+        Responses with unknown values replaced by negative infinity.
+
+        Returns
+        -------
+        Float32Array
+            Array with shape ``(N,)`` safe to sort in descending order.
+        """
+        return np.where(np.isnan(self.responses), -np.inf, self.responses)
 
     @staticmethod
     def _as_float_column(values: np.ndarray, count: int, name: str) -> Float32Array:
@@ -611,7 +669,7 @@ class KeypointArray:
         column = np.ascontiguousarray(values, dtype=np.float32).reshape(-1)
         if column.shape[0] != count:
             raise ValueError(f"{name} must have length {count}, got {column.shape[0]}")
-        return column
+        return ReadOnlyArray.of(column)
 
     @staticmethod
     def _as_int_column(values: np.ndarray, count: int, name: str) -> Int32Array:
@@ -640,7 +698,7 @@ class KeypointArray:
         column = np.ascontiguousarray(values, dtype=np.int32).reshape(-1)
         if column.shape[0] != count:
             raise ValueError(f"{name} must have length {count}, got {column.shape[0]}")
-        return column
+        return ReadOnlyArray.of(column)
 
     @staticmethod
     def _column_or_fill(

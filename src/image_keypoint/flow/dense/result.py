@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 
 import cv2
 import numpy as np
 
 from ...image_processing import ArrayNormalizer, Interpolation
+from ...read_only_array import ReadOnlyArray
 from ...type_alias import BoolArray, Float32Array
+from .cartesian import FlowCartesian
+from .polar import FlowPolar
 
 FULL_TURN = 360.0
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class DenseFlowResult:
     """
     A per-pixel flow field.
@@ -29,7 +33,7 @@ class DenseFlowResult:
         flow = np.ascontiguousarray(self.flow, dtype=np.float32)
         if flow.ndim != 3 or flow.shape[2] != 2:
             raise ValueError(f"flow must have shape (H, W, 2), got {flow.shape}")
-        object.__setattr__(self, "flow", flow)
+        object.__setattr__(self, "flow", ReadOnlyArray.of(flow))
 
     @property
     def height(self) -> int:
@@ -89,15 +93,13 @@ class DenseFlowResult:
         Float32Array
             Array with shape ``(H, W)``.
         """
-        return np.hypot(self.horizontal, self.vertical)
+        components = self._components
+        return ArrayNormalizer.to_float32(cv2.magnitude(components.horizontal, components.vertical))
 
     @property
     def angles(self) -> Float32Array:
         """
         Displacement direction per pixel.
-
-        Values are wrapped after the conversion to ``float32``, so a direction just
-        short of a full turn cannot round up to ``360.0`` and leave the stated range.
 
         Returns
         -------
@@ -105,10 +107,76 @@ class DenseFlowResult:
             Array with shape ``(H, W)`` holding degrees in ``[0, 360)``, measured
             counterclockwise from the positive horizontal axis.
         """
-        degrees = ArrayNormalizer.to_float32(
-            np.rad2deg(np.arctan2(self.vertical, self.horizontal)) % FULL_TURN
+        components = self._components
+        return self._wrapped(
+            cv2.phase(components.horizontal, components.vertical, angleInDegrees=True)
         )
-        return np.where(degrees >= np.float32(FULL_TURN), np.float32(0.0), degrees)
+
+    def to_polar(self) -> FlowPolar:
+        """
+        Express the field as length and direction per pixel.
+
+        Ask for both here when both are wanted; the values are the ones
+        :attr:`magnitudes` and :attr:`angles` report.
+
+        Angles are wrapped after the conversion, so a direction just short of a full
+        turn cannot round up to ``360.0`` and leave the stated range.
+
+        Returns
+        -------
+        FlowPolar
+            Displacement lengths and directions, each with shape ``(H, W)``.
+        """
+        components = self._components
+        return FlowPolar(
+            magnitudes=ArrayNormalizer.to_float32(
+                cv2.magnitude(components.horizontal, components.vertical)
+            ),
+            angles=self._wrapped(
+                cv2.phase(components.horizontal, components.vertical, angleInDegrees=True)
+            ),
+        )
+
+    @cached_property
+    def _components(self) -> FlowCartesian:
+        """
+        The two displacement channels as contiguous blocks.
+
+        ``horizontal`` and ``vertical`` are strided views into ``flow``. OpenCV copies
+        such a view on every call, so the copy is made once here and cached, which the
+        immutability of the field makes safe. Every polar quantity reads it, so asking
+        for the magnitudes and then the angles splits the field once rather than twice.
+        The cache costs as much memory again as ``flow`` and is paid only once something
+        asks for it.
+
+        Returns
+        -------
+        FlowCartesian
+            Horizontal and vertical displacements, each with shape ``(H, W)``.
+        """
+        return FlowCartesian(
+            horizontal=np.ascontiguousarray(self.horizontal),
+            vertical=np.ascontiguousarray(self.vertical),
+        )
+
+    @staticmethod
+    def _wrapped(degrees: cv2.typing.MatLike) -> Float32Array:
+        """
+        Bring an angle block into ``[0, 360)``.
+
+        Parameters
+        ----------
+        degrees : cv2.typing.MatLike
+            Angles in degrees as OpenCV reports them.
+
+        Returns
+        -------
+        Float32Array
+            The same angles with a full turn folded back onto zero.
+        """
+        angles = ArrayNormalizer.to_float32(degrees)
+        np.putmask(angles, angles >= np.float32(FULL_TURN), np.float32(0.0))
+        return angles
 
     @property
     def mean_displacement(self) -> Float32Array:

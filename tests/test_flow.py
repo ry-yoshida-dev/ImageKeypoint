@@ -1,21 +1,26 @@
 from __future__ import annotations
 
+import cv2
 import numpy as np
 import pytest
 
 from image_keypoint import (
     DenseFlowResult,
-    DetectionMethod,
-    DetectionParameters,
     FarnebackFlow,
     FarnebackParameters,
     ImageArray,
     ShiTomasiParameters,
+    SiftParameters,
     SparseFlow,
     SparseFlowAlgorithm,
     SparseFlowParameters,
     SparseFlowResult,
 )
+
+
+def _as_bgr(image: ImageArray) -> ImageArray:
+    return np.repeat(image[:, :, np.newaxis], 3, axis=2)
+
 
 SHIFT_X = 6.0
 SHIFT_Y = -4.0
@@ -107,7 +112,7 @@ def test_sparse_flow_recovers_a_known_shift(
             algorithm=algorithm,
             scale_factor=scale_factor,
         ),
-        detector=ShiTomasiParameters(max_corners=200).build_detector(),
+        detector=ShiTomasiParameters(max_keypoints=200).build_detector(),
     )
     result = processor.run(textured_image, shifted_image)
     assert result.tracked_count > 0
@@ -147,10 +152,7 @@ def test_any_detector_can_seed_the_tracker(
 ) -> None:
     processor = SparseFlow(
         parameters=SparseFlowParameters(),
-        detector=DetectionParameters(
-            method=DetectionMethod.SIFT,
-            max_keypoints=100,
-        ).build_detector(),
+        detector=SiftParameters(max_keypoints=100).build_detector(),
     )
     assert processor.run(textured_image, shifted_image).count == 100
 
@@ -251,3 +253,115 @@ def test_frames_must_share_a_shape(textured_image: ImageArray) -> None:
     processor = FarnebackFlow(parameters=FarnebackParameters())
     with pytest.raises(ValueError, match="same spatial shape"):
         processor.run(textured_image, textured_image[:100])
+
+
+@pytest.mark.parametrize("algorithm", list(SparseFlowAlgorithm))
+def test_prepared_frames_keep_the_input_channel_layout(
+    algorithm: SparseFlowAlgorithm,
+) -> None:
+    processor = SparseFlow(parameters=SparseFlowParameters(algorithm=algorithm))
+    colour = np.zeros((16, 16, 3), dtype=np.uint8)
+    colour[:, :, 0] = 200
+    colour[:, :, 2] = 40
+    frames = processor.prepare(colour, colour)
+    assert frames.source.shape == (16, 16, 3)
+    assert int(frames.source[0, 0, 0]) != int(frames.source[0, 0, 2])
+    assert processor.prepare(colour[:, :, 0], colour[:, :, 0]).source.ndim == 2
+
+
+def test_lucas_kanade_reads_a_single_channel_frame(
+    textured_image: ImageArray,
+    shifted_image: ImageArray,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ranks: list[int] = []
+    track = cv2.calcOpticalFlowPyrLK
+
+    def counted(**arguments: object) -> object:
+        prev_image = arguments["prevImg"]
+        assert isinstance(prev_image, np.ndarray)
+        ranks.append(prev_image.ndim)
+        return track(**arguments)
+
+    monkeypatch.setattr(cv2, "calcOpticalFlowPyrLK", counted)
+    processor = SparseFlow(parameters=SparseFlowParameters())
+    processor.run(_as_bgr(textured_image), _as_bgr(shifted_image))
+    assert ranks == [2]
+
+
+def test_prepared_frames_carry_the_input_resolution(
+    textured_image: ImageArray,
+    shifted_image: ImageArray,
+) -> None:
+    processor = SparseFlow(parameters=SparseFlowParameters(scale_factor=0.5))
+    frames = processor.prepare(textured_image, shifted_image)
+    height, width = textured_image.shape[:2]
+    assert (frames.original_height, frames.original_width) == (height, width)
+    assert frames.source.shape[:2] == (height // 2, width // 2)
+
+
+def test_polar_matches_the_separate_properties() -> None:
+    flow = np.array(
+        [[[3.0, 4.0], [-1.0, 0.0]], [[0.0, -2.0], [0.0, 0.0]]],
+        dtype=np.float32,
+    )
+    result = DenseFlowResult(flow=flow)
+    polar = result.to_polar()
+    assert np.allclose(polar.magnitudes, result.magnitudes)
+    assert np.allclose(polar.angles, result.angles)
+    assert np.allclose(polar.magnitudes[0, 0], 5.0)
+    assert bool(np.all((polar.angles >= 0.0) & (polar.angles < 360.0)))
+
+
+@pytest.mark.parametrize("is_color_input", [False, True])
+def test_rlof_recovers_a_known_shift_from_either_channel_layout(
+    is_color_input: bool,
+    textured_image: ImageArray,
+    shifted_image: ImageArray,
+) -> None:
+    source = _as_bgr(textured_image) if is_color_input else textured_image
+    target = _as_bgr(shifted_image) if is_color_input else shifted_image
+    processor = SparseFlow(parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF))
+    result = processor.run(source, target)
+    displacements = result.tracked().displacements
+    assert result.tracked_count > 0
+    assert float(np.median(displacements[:, 0])) == pytest.approx(SHIFT_X, abs=1.0)
+    assert float(np.median(displacements[:, 1])) == pytest.approx(SHIFT_Y, abs=1.0)
+
+
+def test_rlof_reads_a_grayscale_frame_without_a_colour_round_trip(
+    textured_image: ImageArray,
+    shifted_image: ImageArray,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    conversions: list[int] = []
+    convert = cv2.cvtColor
+
+    def counted(image: ImageArray, code: int) -> ImageArray:
+        conversions.append(code)
+        return convert(image, code)
+
+    monkeypatch.setattr(cv2, "cvtColor", counted)
+    processor = SparseFlow(parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF))
+    processor.run(textured_image, shifted_image)
+    assert conversions == [cv2.COLOR_GRAY2BGR, cv2.COLOR_GRAY2BGR]
+
+
+def test_flow_results_are_read_only(
+    textured_image: ImageArray,
+    shifted_image: ImageArray,
+) -> None:
+    dense = FarnebackFlow(parameters=FarnebackParameters()).run(textured_image, shifted_image)
+    with pytest.raises(ValueError, match="read-only"):
+        dense.flow[0, 0, 0] = 0.0
+    sparse = SparseFlow(parameters=SparseFlowParameters()).run(textured_image, shifted_image)
+    with pytest.raises(ValueError, match="read-only"):
+        sparse.source_coordinates[0, 0] = 0.0
+
+
+def test_a_stored_field_keeps_its_derived_quantities_consistent() -> None:
+    flow = np.zeros((4, 4, 2), dtype=np.float32)
+    result = DenseFlowResult(flow=flow)
+    assert float(result.magnitudes.sum()) == 0.0
+    with pytest.raises(ValueError, match="read-only"):
+        result.flow[0, 0, 0] = 100.0

@@ -4,11 +4,12 @@ from dataclasses import dataclass
 
 from ..descriptor import DescriptorKind
 from ..keypoint_array import KeypointArray
+from ..read_only_array import ReadOnlyArray
 from ..type_alias import BoolArray, DescriptorArray, Float32Array, MaskArray, Selector
 from .method import DetectionMethod
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class DetectionResult:
     """
     Keypoints and descriptors from one detector run.
@@ -45,6 +46,7 @@ class DetectionResult:
                 "descriptors must have one row per keypoint: "
                 f"{self.descriptors.shape[0]} rows for {self.keypoints.count} keypoints"
             )
+        object.__setattr__(self, "descriptors", ReadOnlyArray.of(self.descriptors))
 
     @classmethod
     def empty(cls, method: DetectionMethod) -> DetectionResult:
@@ -239,7 +241,7 @@ class DetectionResult:
             raise ValueError(f"count must not be negative, got {count}")
         if count >= self.keypoints.count:
             return self
-        return self.select(self.keypoints.response_order()[:count])
+        return self.select(self.keypoints.strongest_indices(count))
 
     def __str__(self) -> str:
         """

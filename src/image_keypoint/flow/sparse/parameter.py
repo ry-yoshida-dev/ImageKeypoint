@@ -8,7 +8,7 @@ from ..parameter import FlowParameters
 from .algorithm import SparseFlowAlgorithm
 
 
-@dataclass
+@dataclass(frozen=True)
 class SparseFlowParameters(FlowParameters):
     """
     Configuration of sparse keypoint tracking.

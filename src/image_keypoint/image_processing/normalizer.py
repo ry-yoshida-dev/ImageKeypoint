@@ -35,7 +35,7 @@ class ArrayNormalizer:
         ImageArray
             Contiguous ``uint8`` array.
         """
-        return np.ascontiguousarray(value, dtype=np.uint8)
+        return ArrayNormalizer.to_uint8(value)
 
     @staticmethod
     def to_uint8(value: npt.ArrayLike) -> UInt8Array:

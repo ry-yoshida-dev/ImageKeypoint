@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from ...type_alias import Float32Array, UInt8Array
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class TrackerOutput:
     """
     The three-part output of an OpenCV sparse tracker, with settled dtypes.

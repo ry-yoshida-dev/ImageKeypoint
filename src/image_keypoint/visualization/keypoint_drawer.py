@@ -7,7 +7,7 @@ import numpy as np
 
 from ..image_processing import GrayscaleConverter
 from ..keypoint_array import KeypointArray
-from ..type_alias import ColorBGR, ImageArray
+from ..type_alias import ColorBGR, ImageArray, Int32Array
 
 DEFAULT_KEYPOINT_COLOR: ColorBGR = (0, 255, 0)
 
@@ -67,16 +67,15 @@ class KeypointDrawer:
         canvas = GrayscaleConverter.to_bgr(image).copy()
         if keypoints.is_empty:
             return canvas
-        centers = np.rint(keypoints.coordinates).astype(np.int32)
+        centers = np.rint(keypoints.coordinates).astype(np.int32).tolist()
         radii = self._radii(keypoints)
-        for index in range(keypoints.count):
-            center = (int(centers[index, 0]), int(centers[index, 1]))
-            cv2.circle(canvas, center, int(radii[index]), self.color, self.thickness)
+        for center, radius in zip(centers, radii.tolist(), strict=True):
+            cv2.circle(canvas, (center[0], center[1]), radius, self.color, self.thickness)
         if self.is_angle_drawn and keypoints.is_angle_available:
             self._draw_orientations(canvas, keypoints, radii)
         return canvas
 
-    def _radii(self, keypoints: KeypointArray) -> np.ndarray:
+    def _radii(self, keypoints: KeypointArray) -> Int32Array:
         """
         Marker radius per keypoint.
 
@@ -87,7 +86,7 @@ class KeypointDrawer:
 
         Returns
         -------
-        np.ndarray
+        Int32Array
             Integer radii with shape ``(N,)``, at least one pixel each.
         """
         if not self.is_size_drawn or not keypoints.is_size_available:
@@ -103,7 +102,7 @@ class KeypointDrawer:
         self,
         canvas: ImageArray,
         keypoints: KeypointArray,
-        radii: np.ndarray,
+        radii: Int32Array,
     ) -> None:
         """
         Draw a radial line per oriented keypoint.
@@ -114,21 +113,23 @@ class KeypointDrawer:
             Three-channel image drawn on in place.
         keypoints : KeypointArray
             Keypoints being drawn.
-        radii : np.ndarray
+        radii : Int32Array
             Marker radii with shape ``(N,)``.
         """
         is_oriented = ~np.isnan(keypoints.angles)
         radians = np.deg2rad(keypoints.angles[is_oriented])
-        starts = np.rint(keypoints.coordinates[is_oriented]).astype(np.int32)
+        starts = np.rint(keypoints.coordinates[is_oriented]).astype(np.int32).tolist()
         offsets = np.stack([np.cos(radians), np.sin(radians)], axis=-1)
-        ends = np.rint(
-            keypoints.coordinates[is_oriented] + offsets * radii[is_oriented, np.newaxis]
-        ).astype(np.int32)
-        for index in range(starts.shape[0]):
+        ends = (
+            np.rint(keypoints.coordinates[is_oriented] + offsets * radii[is_oriented, np.newaxis])
+            .astype(np.int32)
+            .tolist()
+        )
+        for start, end in zip(starts, ends, strict=True):
             cv2.line(
                 canvas,
-                (int(starts[index, 0]), int(starts[index, 1])),
-                (int(ends[index, 0]), int(ends[index, 1])),
+                (start[0], start[1]),
+                (end[0], end[1]),
                 self.color,
                 self.thickness,
             )

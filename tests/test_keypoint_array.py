@@ -158,3 +158,71 @@ def test_empty_array_supports_every_operation() -> None:
     assert keypoints.sorted_by_response().count == 0
     assert keypoints.within_mask(np.ones((5, 5), dtype=np.uint8)).tolist() == []
     assert keypoints.scaled(2.0).count == 0
+
+
+def test_strongest_indices_matches_a_full_sort() -> None:
+    rng = np.random.default_rng(5)
+    responses = rng.random(400).astype(np.float32)
+    keypoints = KeypointArray.from_coordinates(
+        rng.random((400, 2)).astype(np.float32),
+        responses=responses,
+    )
+    assert keypoints.strongest_indices(30).tolist() == keypoints.response_order()[:30].tolist()
+
+
+def test_strongest_indices_honours_a_subset() -> None:
+    responses = np.array([0.9, 0.8, 0.7, 0.6], dtype=np.float32)
+    keypoints = KeypointArray.from_coordinates(
+        np.zeros((4, 2), dtype=np.float32),
+        responses=responses,
+    )
+    is_kept = np.array([False, True, True, True])
+    assert keypoints.strongest_indices(2, is_kept).tolist() == [1, 2]
+    assert keypoints.strongest_indices(10, is_kept).tolist() == [1, 2, 3]
+
+
+def test_strongest_indices_breaks_ties_towards_the_lower_row() -> None:
+    keypoints = KeypointArray.from_coordinates(
+        np.zeros((5, 2), dtype=np.float32),
+        responses=np.full(5, 0.5, dtype=np.float32),
+    )
+    assert keypoints.strongest_indices(3).tolist() == [0, 1, 2]
+
+
+def test_strongest_indices_sorts_unknown_responses_last() -> None:
+    responses = np.array([np.nan, 0.1, np.nan, 0.2], dtype=np.float32)
+    keypoints = KeypointArray.from_coordinates(
+        np.zeros((4, 2), dtype=np.float32),
+        responses=responses,
+    )
+    assert keypoints.strongest_indices(2).tolist() == [3, 1]
+
+
+def test_strongest_indices_never_returns_an_excluded_row() -> None:
+    responses = np.array([np.nan, 5.0, np.nan], dtype=np.float32)
+    keypoints = KeypointArray.from_coordinates(
+        np.zeros((3, 2), dtype=np.float32),
+        responses=responses,
+    )
+    is_kept = np.array([False, True, True])
+    assert keypoints.strongest_indices(2, is_kept).tolist() == [1, 2]
+    assert keypoints.strongest_indices(1, is_kept).tolist() == [1]
+
+
+def test_strongest_indices_orders_a_subset_with_unknown_responses() -> None:
+    responses = np.array([np.nan, 0.3, np.nan, 0.9, 0.1], dtype=np.float32)
+    keypoints = KeypointArray.from_coordinates(
+        np.zeros((5, 2), dtype=np.float32),
+        responses=responses,
+    )
+    is_kept = np.array([True, False, True, True, True])
+    assert keypoints.strongest_indices(5, is_kept).tolist() == [3, 4, 0, 2]
+
+
+def test_array_valued_types_compare_by_identity() -> None:
+    keypoints = make_array()
+    alias = keypoints
+    same_values = make_array()
+    assert keypoints == alias
+    assert keypoints != same_values
+    assert isinstance(hash(keypoints), int)

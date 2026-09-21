@@ -6,14 +6,16 @@ import cv2
 import numpy as np
 
 from ...image_processing import ArrayNormalizer, GrayscaleConverter
-from ...type_alias import ImageArray, UInt8Array
+from ...type_alias import Float32Array, ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .parameter import FarnebackParameters
 from .result import DenseFlowResult
 
+NO_INITIAL_FLOW: Float32Array = np.empty((0, 0), dtype=np.float32)
+
 
 @dataclass(repr=False, eq=False)
-class FarnebackFlow(FlowProcessor[FarnebackParameters, DenseFlowResult]):
+class FarnebackFlow(FlowProcessor[FarnebackParameters]):
     """
     Dense optical flow from ``cv2.calcOpticalFlowFarneback``.
 
@@ -30,28 +32,11 @@ class FarnebackFlow(FlowProcessor[FarnebackParameters, DenseFlowResult]):
 
     parameters: FarnebackParameters
 
-    def _prepare_frame(self, image: ImageArray) -> ImageArray:
-        """
-        Reduce a scaled frame to the single channel Farneback expects.
-
-        Parameters
-        ----------
-        image : ImageArray
-            Frame already scaled to the working resolution.
-
-        Returns
-        -------
-        ImageArray
-            Grayscale frame with shape ``(H, W)``.
-        """
-        return GrayscaleConverter.to_grayscale(image)
-
-    def _run_prepared(
+    def run(
         self,
         source_image: ImageArray,
         target_image: ImageArray,
-        mask: UInt8Array | None,
-        original_shape: tuple[int, int],
+        mask: MaskArray | None = None,
     ) -> DenseFlowResult:
         """
         Compute the dense field and restore the input resolution.
@@ -59,25 +44,30 @@ class FarnebackFlow(FlowProcessor[FarnebackParameters, DenseFlowResult]):
         Parameters
         ----------
         source_image : ImageArray
-            Prepared first frame at working resolution.
+            First frame, with shape ``(H, W)`` or ``(H, W, C)``.
         target_image : ImageArray
-            Prepared second frame at working resolution.
-        mask : UInt8Array | None
-            Ignored; Farneback computes flow everywhere.
-        original_shape : tuple[int, int]
-            ``(height, width)`` of the input frames.
+            Second frame, with the same spatial shape as ``source_image``.
+        mask : MaskArray | None
+            Validated and then ignored; Farneback computes flow everywhere. Apply it
+            afterwards with ``result.select(mask)``.
 
         Returns
         -------
         DenseFlowResult
             Field at the input resolution, with displacements in input-frame pixels.
+
+        Raises
+        ------
+        ValueError
+            If the frames are misshapen or disagree in size, or if the mask does not
+            match them.
         """
-        working_height, working_width = source_image.shape[:2]
+        frames = self.prepare(source_image, target_image, mask)
         flow = ArrayNormalizer.to_float32(
             cv2.calcOpticalFlowFarneback(
-                prev=source_image,
-                next=target_image,
-                flow=np.zeros((working_height, working_width, 2), dtype=np.float32),
+                prev=GrayscaleConverter.to_grayscale(frames.source),
+                next=GrayscaleConverter.to_grayscale(frames.target),
+                flow=NO_INITIAL_FLOW,
                 pyr_scale=self.parameters.pyramid_scale,
                 levels=self.parameters.level_count,
                 winsize=self.parameters.window_size,
@@ -87,10 +77,9 @@ class FarnebackFlow(FlowProcessor[FarnebackParameters, DenseFlowResult]):
                 flags=self._flags(),
             )
         )
-        height, width = original_shape
         return DenseFlowResult(flow=flow).resized_to(
-            height=height,
-            width=width,
+            height=frames.original_height,
+            width=frames.original_width,
             interpolation=self.parameters.interpolation,
         )
 

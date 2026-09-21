@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import cv2
@@ -9,43 +8,44 @@ import numpy as np
 from ...image_processing import ArrayNormalizer
 from ...type_alias import DescriptorArray, ImageArray, UInt8Array
 from ..detector import Detector
-from ..parameters import DetectionParameters
+from ..parameters import Feature2DParameters
 from ..result import DetectionResult
-from .backend_resolver import Feature2DResolver
+from .feature2d_output import Feature2DOutput
 from .keypoint_converter import Cv2KeypointConverter
 
 
 @dataclass(repr=False, eq=False)
-class Feature2DDetector(Detector[DetectionParameters]):
+class Feature2DDetector(Detector[Feature2DParameters]):
     """
     Detector for every method OpenCV drives through ``cv2.Feature2D``.
 
-    One class covers SIFT, ORB, BRISK, AKAZE, KAZE, FAST, AGAST, MSER and SimpleBlob.
-    Whether descriptors are computed follows from the method: the detectors that carry
-    their own descriptors use ``detectAndCompute``, the corner and blob detectors use
-    ``detect``, and BRIEF is attached afterwards when
-    ``DetectionParameters.is_brief_applied`` is set.
+    One class covers SIFT, ORB, BRISK, AKAZE, KAZE, FAST, AGAST, MSER and SimpleBlob;
+    the method's own parameter class builds the backend, so each of them arrives fully
+    configured. Whether descriptors are computed follows from the method: the detectors
+    that carry their own descriptors use ``detectAndCompute``, the corner and blob
+    detectors use ``detect``, and BRIEF is attached afterwards when
+    ``Feature2DParameters.is_brief_applied`` is set.
 
     Attributes
     ----------
-    parameters : DetectionParameters
-        Configuration of this detector.
+    parameters : Feature2DParameters
+        Configuration of this detector, which also builds its OpenCV backend.
     backend : cv2.Feature2D
         OpenCV detector built during initialisation.
     brief_extractor : cv2.Feature2D | None
         BRIEF extractor, present only when ``parameters.is_brief_applied`` is set.
     """
 
-    parameters: DetectionParameters
+    parameters: Feature2DParameters
     backend: cv2.Feature2D = field(init=False)
     brief_extractor: cv2.Feature2D | None = field(init=False, default=None)
 
     def __post_init__(self) -> None:
         if not self.parameters.method.is_feature2d_backed:
             raise ValueError(f"{self.parameters.method.value} is not backed by cv2.Feature2D")
-        self.backend = Feature2DResolver.create_detector(self.parameters.method)
+        self.backend = self.parameters.create_backend()
         if self.parameters.is_brief_applied:
-            self.brief_extractor = Feature2DResolver.create_brief_extractor()
+            self.brief_extractor = self.parameters.create_brief_extractor()
 
     def _detect_prepared(
         self,
@@ -68,22 +68,24 @@ class Feature2DDetector(Detector[DetectionParameters]):
         DetectionResult
             Keypoints in working-image coordinates, with descriptors when available.
         """
-        keypoints, descriptors = self._run_backend(image, mask)
+        output = self._run_backend(image, mask)
         if self.brief_extractor is not None:
-            brief_keypoints, brief_descriptors = self.brief_extractor.compute(image, keypoints)
-            keypoints = brief_keypoints
-            descriptors = self._as_descriptor_block(brief_descriptors)
+            keypoints, descriptors = self.brief_extractor.compute(image, output.keypoints)
+            output = Feature2DOutput(
+                keypoints=keypoints,
+                descriptors=self._as_descriptor_block(descriptors),
+            )
         return DetectionResult(
             method=self.parameters.method,
-            keypoints=Cv2KeypointConverter.to_keypoint_array(keypoints),
-            descriptors=self._normalize_descriptors(descriptors, len(keypoints)),
+            keypoints=Cv2KeypointConverter.to_keypoint_array(output.keypoints),
+            descriptors=self._normalize_descriptors(output.descriptors, len(output.keypoints)),
         )
 
     def _run_backend(
         self,
         image: ImageArray,
         mask: UInt8Array | None,
-    ) -> tuple[Sequence[cv2.KeyPoint], DescriptorArray | None]:
+    ) -> Feature2DOutput:
         """
         Call ``detect`` or ``detectAndCompute`` depending on the method.
 
@@ -99,7 +101,7 @@ class Feature2DDetector(Detector[DetectionParameters]):
 
         Returns
         -------
-        tuple[Sequence[cv2.KeyPoint], DescriptorArray | None]
+        Feature2DOutput
             Raw OpenCV keypoints and descriptors.
         """
         is_descriptor_needed = (
@@ -107,8 +109,11 @@ class Feature2DDetector(Detector[DetectionParameters]):
         )
         if is_descriptor_needed:
             keypoints, descriptors = self.backend.detectAndCompute(image=image, mask=mask)
-            return keypoints, self._as_descriptor_block(descriptors)
-        return self.backend.detect(image, mask), None
+            return Feature2DOutput(
+                keypoints=keypoints,
+                descriptors=self._as_descriptor_block(descriptors),
+            )
+        return Feature2DOutput(keypoints=self.backend.detect(image, mask), descriptors=None)
 
     @staticmethod
     def _as_descriptor_block(descriptors: cv2.typing.MatLike | None) -> DescriptorArray | None:
@@ -159,6 +164,12 @@ class Feature2DDetector(Detector[DetectionParameters]):
         -------
         DescriptorArray | None
             Descriptor block with shape ``(keypoint_count, D)``, or ``None``.
+
+        Raises
+        ------
+        RuntimeError
+            If the backend returned a descriptor block whose row count disagrees with
+            the keypoints it reported alongside it.
         """
         if descriptors is None or descriptors.size == 0:
             return None

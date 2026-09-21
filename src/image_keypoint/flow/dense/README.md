@@ -17,6 +17,8 @@ input resolution.
 | [`processor.py`](./processor.py) | `FarnebackFlow`, the dense flow processor |
 | [`parameter.py`](./parameter.py) | `FarnebackParameters` |
 | [`result.py`](./result.py) | `DenseFlowResult`, the flow field and its derived quantities |
+| [`polar.py`](./polar.py) | `FlowPolar`, the field as length and direction per pixel |
+| [`cartesian.py`](./cartesian.py) | `FlowCartesian`, the field as its two displacement channels |
 
 ## Examples
 
@@ -28,6 +30,14 @@ result.vertical  # (H, W) view
 result.magnitudes  # (H, W)
 result.angles  # (H, W), degrees in [0, 360)
 result.mean_displacement
+```
+
+Length and direction come from the same pass over the field, so ask for both at once
+when both are wanted — which is what rendering a flow field needs:
+
+```python
+polar = result.to_polar()
+polar.magnitudes, polar.angles
 ```
 
 ### Masks are applied to the result

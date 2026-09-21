@@ -78,15 +78,19 @@ class SparseFlowDrawer:
             return canvas
 
         tracked = result.tracked()
-        starts = np.rint(tracked.source_coordinates).astype(np.int32)
-        ends = np.rint(
-            tracked.source_coordinates + tracked.displacements * np.float32(self.magnification)
-        ).astype(np.int32)
-        for index in range(starts.shape[0]):
+        starts = np.rint(tracked.source_coordinates).astype(np.int32).tolist()
+        ends = (
+            np.rint(
+                tracked.source_coordinates + tracked.displacements * np.float32(self.magnification)
+            )
+            .astype(np.int32)
+            .tolist()
+        )
+        for start, end in zip(starts, ends, strict=True):
             cv2.arrowedLine(
                 canvas,
-                (int(starts[index, 0]), int(starts[index, 1])),
-                (int(ends[index, 0]), int(ends[index, 1])),
+                (start[0], start[1]),
+                (end[0], end[1]),
                 self.track_color,
                 self.thickness,
                 tipLength=self.arrow_tip_ratio,
@@ -107,12 +111,11 @@ class SparseFlowDrawer:
             Tracking outcome holding the failures.
         """
         lost = result.select(~result.is_tracked)
-        centers = np.rint(lost.source_coordinates).astype(np.int32)
-        for index in range(centers.shape[0]):
-            center = (int(centers[index, 0]), int(centers[index, 1]))
+        centers = np.rint(lost.source_coordinates).astype(np.int32).tolist()
+        for center in centers:
             cv2.drawMarker(
                 canvas,
-                center,
+                (center[0], center[1]),
                 self.lost_color,
                 markerType=cv2.MARKER_TILTED_CROSS,
                 markerSize=6,

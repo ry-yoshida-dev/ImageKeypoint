@@ -9,6 +9,8 @@ from ..type_alias import ImageArray, MaskArray, UInt8Array
 from .interpolation import Interpolation
 from .normalizer import ArrayNormalizer
 
+MASK_TRUE = 255
+
 
 @dataclass(frozen=True)
 class ImageScaler:
@@ -100,6 +102,9 @@ class ImageScaler:
         -------
         UInt8Array
             Mask with values ``0`` or ``255``, resized with nearest-neighbour sampling.
+            The comparison is reinterpreted as ``uint8`` rather than selected with
+            ``np.where``, which would build an ``int64`` intermediate eight times the
+            size of the mask.
 
         Raises
         ------
@@ -108,7 +113,7 @@ class ImageScaler:
         """
         if mask.ndim != 2:
             raise ValueError(f"mask must have shape (H, W), got {mask.shape}")
-        normalized: UInt8Array = np.where(mask != 0, 255, 0).astype(np.uint8)
+        normalized: UInt8Array = (mask != 0).view(np.uint8) * np.uint8(MASK_TRUE)
         if self.is_identity:
             return normalized
         return ArrayNormalizer.to_uint8(

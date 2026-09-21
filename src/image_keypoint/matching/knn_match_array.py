@@ -4,13 +4,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..read_only_array import ReadOnlyArray
 from ..type_alias import Float32Array, Int32Array, Selector
 from .match_array import MatchArray
 
 MINIMUM_RATIO_TEST_NEIGHBORS = 2
+SINGLE_NEIGHBOR = 1
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class KnnMatchArray:
     """
     The ``k`` nearest gallery descriptors for each query descriptor.
@@ -53,9 +55,9 @@ class KnnMatchArray:
                 "query_indices must have one entry per row of gallery_indices, got "
                 f"{query_indices.shape[0]} and {gallery_indices.shape[0]}"
             )
-        object.__setattr__(self, "query_indices", query_indices)
-        object.__setattr__(self, "gallery_indices", gallery_indices)
-        object.__setattr__(self, "distances", distances)
+        object.__setattr__(self, "query_indices", ReadOnlyArray.of(query_indices))
+        object.__setattr__(self, "gallery_indices", ReadOnlyArray.of(gallery_indices))
+        object.__setattr__(self, "distances", ReadOnlyArray.of(distances))
 
     @classmethod
     def empty(cls, neighbor_count: int) -> KnnMatchArray:

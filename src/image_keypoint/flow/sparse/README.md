@@ -6,6 +6,15 @@ Keypoint tracking between two frames, by pyramidal Lucas-Kanade or by RLOF. The 
 trackers differ in which OpenCV function runs and whether the frames are colour, so
 they are one processor selected by `SparseFlowAlgorithm` rather than a class hierarchy.
 
+Colour reaches RLOF intact. RLOF models illumination change from colour, so reducing a
+frame to grayscale and expanding it back would hand it three identical channels and
+defeat the point of choosing it; Lucas-Kanade gets the grayscale it wants instead.
+
+RLOF needs both layouts at once, since the estimate it refines comes from Lucas-Kanade
+on the luminance of the same frames. Each layout is derived from the scaled frame rather
+than from the other, so a grayscale input is converted once to colour instead of being
+expanded and immediately reduced back.
+
 Three things differ from OpenCVKeypoint here. Coordinates use `(N, 2)` throughout, with
 OpenCV's `(N, 1, 2)` layout confined to the processor and its `(N, 1)` `uint8` status
 replaced by a boolean column. Every input keypoint keeps its row, successes and failures
@@ -32,9 +41,8 @@ The detector seeds the keypoints by default, any detector can take its place, an
 
 ```python
 from image_keypoint import (
-    DetectionMethod,
-    DetectionParameters,
     ShiTomasiParameters,
+    SiftParameters,
     SparseFlow,
     SparseFlowAlgorithm,
     SparseFlowParameters,
@@ -43,11 +51,11 @@ from image_keypoint import (
 default = SparseFlow(parameters=SparseFlowParameters())  # Shi-Tomasi
 corners = SparseFlow(
     parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF),
-    detector=ShiTomasiParameters(max_corners=500).build_detector(),
+    detector=ShiTomasiParameters(max_keypoints=500).build_detector(),
 )
 features = SparseFlow(
     parameters=SparseFlowParameters(),
-    detector=DetectionParameters(method=DetectionMethod.SIFT).build_detector(),
+    detector=SiftParameters().build_detector(),
 )
 
 result = default.run(first, second, source_coordinates=known_points)

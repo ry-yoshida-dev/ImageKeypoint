@@ -76,7 +76,9 @@ class Detector[ParametersT: DetectionParameters](ABC):
         -------
         DetectionResult
             Keypoints in input-image coordinates, with descriptors when the method
-            provides them.
+            provides them. They arrive in the order the backend reported them, or
+            ordered by descending response when ``max_keypoints`` is set — a cap is
+            answered by ranking, and the ranking is kept rather than undone.
 
         Raises
         ------
@@ -93,12 +95,43 @@ class Detector[ParametersT: DetectionParameters](ABC):
         working_mask = None if mask is None else scaler.scale_mask(mask)
         result = self._detect_prepared(scaler.scale_image(image), working_mask)
         result = result.scaled(scaler.inverse_scale_factor)
+        return self._apply_mask_and_cap(result, mask)
 
-        if mask is not None:
-            result = result.filtered_by_mask(mask)
-        if self.parameters.max_keypoints is not None:
-            result = result.top_by_response(self.parameters.max_keypoints)
-        return result
+    def _apply_mask_and_cap(
+        self,
+        result: DetectionResult,
+        mask: MaskArray | None,
+    ) -> DetectionResult:
+        """
+        Drop masked-out keypoints and apply the keypoint cap in a single gather.
+
+        Doing both at once matters because a gather copies every keypoint column and
+        every descriptor row; applying the two filters in turn would copy them twice.
+
+        A cap is answered by ranking the keypoints, and the ranking is kept, so a
+        capped result is ordered by descending response. It is kept even when the cap
+        turns out not to bind, because an ordering that depended on whether a detector
+        happened to exceed its cap would change under the caller's feet.
+
+        Parameters
+        ----------
+        result : DetectionResult
+            Detections already mapped back to input-image coordinates.
+        mask : MaskArray | None
+            Mask in input-image coordinates, or ``None``.
+
+        Returns
+        -------
+        DetectionResult
+            Result holding the keypoints that survive both filters, ordered by
+            descending response when a cap is set and in detector order otherwise.
+        """
+        keypoints = result.keypoints
+        is_kept = None if mask is None else keypoints.within_mask(mask)
+        cap = self.parameters.max_keypoints
+        if cap is None:
+            return result if is_kept is None else result.select(is_kept)
+        return result.select(keypoints.strongest_indices(cap, is_kept))
 
     @abstractmethod
     def _detect_prepared(

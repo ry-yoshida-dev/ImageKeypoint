@@ -8,8 +8,8 @@ import cv2
 import numpy as np
 
 from ...detection import KeypointDetection, ShiTomasiParameters
-from ...image_processing import ArrayNormalizer, GrayscaleConverter, ImageValidator
-from ...type_alias import Float32Array, ImageArray, MaskArray, UInt8Array
+from ...image_processing import ArrayNormalizer, GrayscaleConverter
+from ...type_alias import Float32Array, ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .algorithm import SparseFlowAlgorithm
 from .parameter import SparseFlowParameters
@@ -18,7 +18,7 @@ from .tracker_output import TrackerOutput
 
 
 @dataclass(repr=False, eq=False)
-class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
+class SparseFlow(FlowProcessor[SparseFlowParameters]):
     """
     Sparse keypoint tracking between two frames.
 
@@ -51,6 +51,9 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
         """
         Track keypoints from one frame to the next.
 
+        The frames are validated first but scaled and converted only once there is
+        something to track, so a frame pair that yields no keypoints costs no resize.
+
         Parameters
         ----------
         source_image : ImageArray
@@ -76,11 +79,7 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
             If the frames are misshapen or disagree in size, if the mask does not match
             them, or if ``source_coordinates`` does not have shape ``(N, 2)``.
         """
-        ImageValidator.validate_image_pair(source_image, target_image)
-        height, width = source_image.shape[:2]
-        if mask is not None:
-            ImageValidator.validate_mask(mask, (height, width))
-
+        self.validate(source_image, target_image, mask)
         origin_coordinates = self._resolve_source_coordinates(
             source_image,
             mask,
@@ -89,12 +88,12 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
         if origin_coordinates.shape[0] == 0:
             return SparseFlowResult.empty()
 
+        frames = self.prepare(source_image, target_image, mask)
         scaler = self.image_scaler
-        working_coordinates = origin_coordinates * np.float32(scaler.scale_factor)
         tracked = self._track(
-            self._prepare_frame(scaler.scale_image(source_image)),
-            self._prepare_frame(scaler.scale_image(target_image)),
-            working_coordinates,
+            frames.source,
+            frames.target,
+            origin_coordinates * np.float32(scaler.scale_factor),
         )
         return tracked.scaled(scaler.inverse_scale_factor)
 
@@ -135,60 +134,6 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
             raise ValueError(f"source_coordinates must have shape (N, 2), got {block.shape}")
         return block
 
-    def _prepare_frame(self, image: ImageArray) -> ImageArray:
-        """
-        Convert a scaled frame into the channel layout the tracker needs.
-
-        Parameters
-        ----------
-        image : ImageArray
-            Frame already scaled to the working resolution.
-
-        Returns
-        -------
-        ImageArray
-            Three-channel frame for RLOF, single-channel for Lucas-Kanade.
-        """
-        grayscale = GrayscaleConverter.to_grayscale(image)
-        if self.parameters.algorithm.is_color_required:
-            return GrayscaleConverter.to_bgr(grayscale)
-        return grayscale
-
-    def _run_prepared(
-        self,
-        source_image: ImageArray,
-        target_image: ImageArray,
-        mask: UInt8Array | None,
-        original_shape: tuple[int, int],
-    ) -> SparseFlowResult:
-        """
-        Track keypoints detected on already prepared frames.
-
-        This path exists to satisfy the base class. :meth:`run` is overridden so that
-        callers can supply their own keypoints, and it does not call this method.
-
-        Parameters
-        ----------
-        source_image : ImageArray
-            Prepared first frame at working resolution.
-        target_image : ImageArray
-            Prepared second frame at working resolution.
-        mask : UInt8Array | None
-            Prepared detection mask at working resolution.
-        original_shape : tuple[int, int]
-            ``(height, width)`` of the input frames.
-
-        Returns
-        -------
-        SparseFlowResult
-            Tracking outcome in input-frame coordinates.
-        """
-        detected = self.detector.detect(source_image, mask).keypoints.coordinates
-        if detected.shape[0] == 0:
-            return SparseFlowResult.empty()
-        tracked = self._track(source_image, target_image, detected)
-        return tracked.scaled(self.image_scaler.inverse_scale_factor)
-
     def _track(
         self,
         source_image: ImageArray,
@@ -196,14 +141,20 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
         source_coordinates: Float32Array,
     ) -> SparseFlowResult:
         """
-        Run the configured tracker on prepared frames.
+        Run the configured tracker on scaled frames.
+
+        The frames arrive in their input channel layout and each algorithm converts
+        them itself, because RLOF needs two layouts of the same frame: colour for the
+        tracker and grayscale for the estimate seeding it. Converting once per layout
+        from the scaled frame keeps a grayscale input from being expanded to colour and
+        immediately reduced back.
 
         Parameters
         ----------
         source_image : ImageArray
-            Prepared first frame at working resolution.
+            First frame at working resolution, in its input channel layout.
         target_image : ImageArray
-            Prepared second frame at working resolution.
+            Second frame at working resolution, in its input channel layout.
         source_coordinates : Float32Array
             Keypoints with shape ``(N, 2)`` in working-frame coordinates.
 
@@ -216,8 +167,8 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
         match self.parameters.algorithm:
             case SparseFlowAlgorithm.PYRAMIDAL_LUCAS_KANADE:
                 output = self._run_lucas_kanade(
-                    source_image,
-                    target_image,
+                    GrayscaleConverter.to_grayscale(source_image),
+                    GrayscaleConverter.to_grayscale(target_image),
                     tracking_points,
                 )
             case SparseFlowAlgorithm.RLOF:
@@ -278,14 +229,16 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
         Track with ``cv2.optflow.calcOpticalFlowSparseRLOF``.
 
         RLOF refines an existing estimate rather than starting from nothing, so
-        Lucas-Kanade on the grayscale frames provides the initial positions.
+        Lucas-Kanade on the luminance of the same frames provides the initial positions.
+        Both layouts are derived from the scaled frame rather than from each other, so a
+        grayscale input is never expanded to colour only to be reduced back.
 
         Parameters
         ----------
         source_image : ImageArray
-            Prepared three-channel first frame.
+            First frame at working resolution, in its input channel layout.
         target_image : ImageArray
-            Prepared three-channel second frame.
+            Second frame at working resolution, in its input channel layout.
         tracking_points : Float32Array
             Keypoints with shape ``(N, 1, 2)``.
 
@@ -306,8 +259,8 @@ class SparseFlow(FlowProcessor[SparseFlowParameters, SparseFlowResult]):
             tracking_points,
         )
         target_points, status, errors = tracker(
-            source_image,
-            target_image,
+            GrayscaleConverter.to_bgr(source_image),
+            GrayscaleConverter.to_bgr(target_image),
             tracking_points,
             initial.target_coordinates.copy(),
         )

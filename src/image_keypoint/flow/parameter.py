@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ..image_processing import ImageScaler, Interpolation
 
 
-@dataclass
+@dataclass(frozen=True)
 class FlowParameters:
     """
     Settings shared by every optical flow processor.
@@ -19,16 +19,30 @@ class FlowParameters:
     interpolation : Interpolation
         Interpolation used when scaling frames and, for dense flow, when restoring the
         flow field.
-    image_scaler : ImageScaler
-        Built during initialisation from ``scale_factor`` and ``interpolation``.
     """
 
     scale_factor: float = 1.0
     interpolation: Interpolation = Interpolation.LINEAR
-    image_scaler: ImageScaler = field(init=False)
 
     def __post_init__(self) -> None:
-        self.image_scaler = ImageScaler(
+        if self.scale_factor <= 0.0:
+            raise ValueError(f"scale_factor must be positive, got {self.scale_factor}")
+
+    @property
+    def image_scaler(self) -> ImageScaler:
+        """
+        Scaler mapping between input and working resolution.
+
+        Derived from ``scale_factor`` and ``interpolation`` on every read rather than
+        built once, so that it cannot be left describing settings the instance no longer
+        holds.
+
+        Returns
+        -------
+        ImageScaler
+            Scaler for this configuration.
+        """
+        return ImageScaler(
             scale_factor=self.scale_factor,
             interpolation=self.interpolation,
         )

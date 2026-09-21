@@ -4,10 +4,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..read_only_array import ReadOnlyArray
+from ..top_selection import TopSelection
 from ..type_alias import BoolArray, Float32Array, IndexArray, Int32Array, Selector
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class MatchArray:
     """
     A set of one-to-one descriptor matches held as parallel NumPy arrays.
@@ -15,6 +17,11 @@ class MatchArray:
     Row ``i`` states that query descriptor ``query_indices[i]`` was matched to gallery
     descriptor ``gallery_indices[i]`` at distance ``distances[i]``. Every filter and
     ordering operation is a vectorised array expression, and instances are immutable.
+
+    The filters here see only the matches they are given, which is all some of them
+    need. Cross-checking is not one of them: deciding whether a gallery descriptor
+    prefers this query over every other one requires the descriptors themselves, so it
+    lives in :class:`CrossCheckFilter` rather than here.
 
     Attributes
     ----------
@@ -40,9 +47,9 @@ class MatchArray:
                 f"length, got {query_indices.shape[0]}, {gallery_indices.shape[0]} "
                 f"and {distances.shape[0]}"
             )
-        object.__setattr__(self, "query_indices", query_indices)
-        object.__setattr__(self, "gallery_indices", gallery_indices)
-        object.__setattr__(self, "distances", distances)
+        object.__setattr__(self, "query_indices", ReadOnlyArray.of(query_indices))
+        object.__setattr__(self, "gallery_indices", ReadOnlyArray.of(gallery_indices))
+        object.__setattr__(self, "distances", ReadOnlyArray.of(distances))
 
     @classmethod
     def empty(cls) -> MatchArray:
@@ -163,7 +170,34 @@ class MatchArray:
             raise ValueError(f"count must not be negative, got {count}")
         if count >= self.count:
             return self.sorted_by_distance()
-        return self.select(np.argsort(self.distances, kind="stable")[:count])
+        return self.select(self.nearest_indices(count))
+
+    def nearest_indices(self, count: int) -> IndexArray:
+        """
+        Rows of the closest matches.
+
+        Only the requested rows are ordered, so the cost is linear in ``M`` plus a sort
+        of ``count`` entries rather than a full sort.
+
+        Parameters
+        ----------
+        count : int
+            Number of rows to return. The result is shorter when fewer rows exist.
+
+        Returns
+        -------
+        IndexArray
+            At most ``count`` row indices, ordered by ascending distance with ties
+            broken towards the lower row index.
+
+        Raises
+        ------
+        ValueError
+            If ``count`` is negative.
+        """
+        if count < 0:
+            raise ValueError(f"count must not be negative, got {count}")
+        return TopSelection.lowest(self.distances, min(count, self.count))
 
     def filtered_by_distance(self, max_distance: float) -> MatchArray:
         """
@@ -204,23 +238,6 @@ class MatchArray:
             Array in which every value of ``gallery_indices`` appears once.
         """
         return self.select(self._is_group_minimum(self.gallery_indices))
-
-    def mutual_best(self) -> MatchArray:
-        """
-        Keep only matches that both sides agree on.
-
-        A match survives when it is the closest match for its query descriptor and, at
-        the same time, the closest match for its gallery descriptor. This is the
-        cross-check filter, computed by two sorts rather than a pairwise scan.
-
-        Returns
-        -------
-        MatchArray
-            Array holding the mutually closest matches.
-        """
-        is_query_best = self._is_group_minimum(self.query_indices)
-        is_gallery_best = self._is_group_minimum(self.gallery_indices)
-        return self.select(is_query_best & is_gallery_best)
 
     def __str__(self) -> str:
         """

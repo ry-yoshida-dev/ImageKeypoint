@@ -3,24 +3,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import cv2
-import numpy as np
 
-from ...image_processing import GrayscaleConverter
-from ...keypoint_array import KeypointArray
-from ...type_alias import ImageArray, UInt8Array
-from ..detector import Detector
+from ...image_processing import ArrayNormalizer
+from ...type_alias import Float32Array, ImageArray
 from ..parameters import ShiTomasiParameters
-from ..result import DetectionResult
+from .corner_response import CornerResponseDetector
 
 
 @dataclass(repr=False, eq=False)
-class ShiTomasiDetector(Detector[ShiTomasiParameters]):
+class ShiTomasiDetector(CornerResponseDetector[ShiTomasiParameters]):
     """
-    Shi-Tomasi corner detector built on ``cv2.goodFeaturesToTrack``.
+    Shi-Tomasi corner detector built on ``cv2.cornerMinEigenVal``.
 
-    OpenCV returns the corners already ordered from strongest to weakest but reports no
-    score, so ``responses`` is left as ``nan``. Use ``max_corners`` to cap the count
-    rather than ``max_keypoints``, which has no score to rank by here.
+    The response is the smaller eigenvalue of the local autocorrelation matrix. That is
+    the same quantity ``cv2.goodFeaturesToTrack`` ranks by, but taking the map directly
+    keeps the score, so these corners arrive with a usable ``responses`` column instead
+    of ``nan``.
 
     Attributes
     ----------
@@ -30,45 +28,26 @@ class ShiTomasiDetector(Detector[ShiTomasiParameters]):
 
     parameters: ShiTomasiParameters
 
-    def _detect_prepared(
-        self,
-        image: ImageArray,
-        mask: UInt8Array | None,
-    ) -> DetectionResult:
+    def _compute_response(self, image: ImageArray) -> Float32Array:
         """
-        Run ``cv2.goodFeaturesToTrack`` on a prepared image.
+        Compute the minimum-eigenvalue corner response.
 
         Parameters
         ----------
         image : ImageArray
-            Working image at detection resolution. Colour input is reduced to grayscale.
-        mask : UInt8Array | None
-            Working mask handed to OpenCV, which honours it during detection.
+            Single-channel working image.
 
         Returns
         -------
-        DetectionResult
-            Corner keypoints in working-image coordinates, strongest first. Descriptors
-            are always ``None``.
+        Float32Array
+            Corner response with shape ``(H, W)``.
         """
-        corners = cv2.goodFeaturesToTrack(
-            image=GrayscaleConverter.to_grayscale(image),
-            maxCorners=self.parameters.max_corners,
-            qualityLevel=self.parameters.quality_level,
-            minDistance=self.parameters.min_distance,
-            mask=mask,
-            blockSize=self.parameters.block_size,
-            useHarrisDetector=self.parameters.is_harris_used,
-            k=self.parameters.free_parameter,
-        )
-        if corners is None:
-            keypoints = KeypointArray.empty()
-        else:
-            keypoints = KeypointArray.from_coordinates(np.asarray(corners, dtype=np.float32))
-        return DetectionResult(
-            method=self.parameters.method,
-            keypoints=keypoints,
-            descriptors=None,
+        return ArrayNormalizer.to_float32(
+            cv2.cornerMinEigenVal(
+                image,
+                blockSize=self.parameters.block_size,
+                ksize=self.parameters.aperture_size,
+            )
         )
 
     def __str__(self) -> str:
@@ -78,10 +57,10 @@ class ShiTomasiDetector(Detector[ShiTomasiParameters]):
         Returns
         -------
         str
-            Corner cap and quality level.
+            Relative threshold and whether non-maximum suppression is on.
         """
         return (
             "ShiTomasiDetector("
-            f"max_corners={self.parameters.max_corners}, "
-            f"quality_level={self.parameters.quality_level})"
+            f"response_threshold={self.parameters.response_threshold}, "
+            f"is_non_max_suppressed={self.parameters.is_non_max_suppressed})"
         )

@@ -83,15 +83,15 @@ class MatchDrawer:
         """
         canvas, offset = self._compose(query_image, gallery_image)
         drawn = pair if self.max_matches is None else pair.top_by_distance(self.max_matches)
-        starts = np.rint(drawn.query_coordinates).astype(np.int32)
-        ends = np.rint(drawn.gallery_coordinates + offset).astype(np.int32)
-        for index in range(starts.shape[0]):
-            start = (int(starts[index, 0]), int(starts[index, 1]))
-            end = (int(ends[index, 0]), int(ends[index, 1]))
-            cv2.line(canvas, start, end, self.line_color, self.thickness)
+        starts = np.rint(drawn.query_coordinates).astype(np.int32).tolist()
+        ends = np.rint(drawn.gallery_coordinates + offset).astype(np.int32).tolist()
+        for start, end in zip(starts, ends, strict=True):
+            begin = (start[0], start[1])
+            finish = (end[0], end[1])
+            cv2.line(canvas, begin, finish, self.line_color, self.thickness)
             if self.is_point_drawn:
-                cv2.circle(canvas, start, self.point_radius, self.point_color, -1)
-                cv2.circle(canvas, end, self.point_radius, self.point_color, -1)
+                cv2.circle(canvas, begin, self.point_radius, self.point_color, -1)
+                cv2.circle(canvas, finish, self.point_radius, self.point_color, -1)
         return canvas
 
     def _compose(

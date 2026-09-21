@@ -1,19 +1,50 @@
 from __future__ import annotations
 
+from dataclasses import FrozenInstanceError
+
 import numpy as np
 import pytest
 
 from image_keypoint import (
+    AgastParameters,
     DescriptorKind,
     DetectionMethod,
     DetectionParameters,
     DetectionResult,
+    FastParameters,
     HarrisParameters,
     ImageArray,
+    OrbParameters,
     ShiTomasiParameters,
+    SiftParameters,
+    SimpleBlobParameters,
 )
 
 FEATURE2D_METHODS = [method for method in DetectionMethod if method.is_feature2d_backed]
+
+
+def build(method: DetectionMethod) -> DetectionParameters:
+    """
+    Default parameters for a method, taken from the method itself.
+
+    Parameters
+    ----------
+    method : DetectionMethod
+        Method to configure.
+
+    Returns
+    -------
+    DetectionParameters
+        Freshly constructed parameters of the method's own class.
+    """
+    return method.parameter_class()
+
+
+@pytest.mark.parametrize("method", list(DetectionMethod), ids=lambda m: m.value)
+def test_every_method_has_its_own_parameter_class(method: DetectionMethod) -> None:
+    parameters = build(method)
+    assert isinstance(parameters, DetectionParameters)
+    assert parameters.method is method
 
 
 @pytest.mark.parametrize("method", FEATURE2D_METHODS, ids=lambda m: m.value)
@@ -21,7 +52,7 @@ def test_every_feature2d_method_runs(
     method: DetectionMethod,
     textured_image: ImageArray,
 ) -> None:
-    result = DetectionParameters(method=method).build_detector().detect(textured_image)
+    result = build(method).build_detector().detect(textured_image)
     assert isinstance(result, DetectionResult)
     assert result.method is method
     assert len(result) == result.keypoints.count
@@ -32,7 +63,7 @@ def test_descriptor_kind_matches_the_method(
     method: DetectionMethod,
     textured_image: ImageArray,
 ) -> None:
-    result = DetectionParameters(method=method).build_detector().detect(textured_image)
+    result = build(method).build_detector().detect(textured_image)
     if result.is_empty:
         pytest.skip(f"{method.value} found no keypoints in the fixture image")
     assert result.descriptor_kind is method.descriptor_kind
@@ -43,18 +74,44 @@ def test_descriptors_align_with_keypoints(
     method: DetectionMethod,
     textured_image: ImageArray,
 ) -> None:
-    result = DetectionParameters(method=method).build_detector().detect(textured_image)
+    result = build(method).build_detector().detect(textured_image)
     if result.descriptors is None:
         pytest.skip(f"{method.value} produces no descriptors")
     assert result.descriptors.shape[0] == len(result)
+
+
+def test_orb_feature_count_reaches_the_backend(textured_image: ImageArray) -> None:
+    few = OrbParameters(feature_count=50).build_detector().detect(textured_image)
+    many = OrbParameters(feature_count=1500).build_detector().detect(textured_image)
+    assert len(few) <= 50
+    assert len(many) > 50
+
+
+def test_fast_threshold_reaches_the_backend(textured_image: ImageArray) -> None:
+    strict = FastParameters(threshold=60).build_detector().detect(textured_image)
+    loose = FastParameters(threshold=5).build_detector().detect(textured_image)
+    assert len(strict) < len(loose)
+
+
+def test_sift_contrast_threshold_reaches_the_backend(textured_image: ImageArray) -> None:
+    strict = SiftParameters(contrast_threshold=0.2).build_detector().detect(textured_image)
+    loose = SiftParameters(contrast_threshold=0.01).build_detector().detect(textured_image)
+    assert len(strict) < len(loose)
+
+
+def test_simple_blob_area_filter_reaches_the_backend(textured_image: ImageArray) -> None:
+    wide = SimpleBlobParameters(min_area=1.0, max_area=100000.0)
+    narrow = SimpleBlobParameters(min_area=1.0, max_area=30.0)
+    assert len(narrow.build_detector().detect(textured_image)) < len(
+        wide.build_detector().detect(textured_image)
+    )
 
 
 def test_mask_restricts_keypoints_to_the_allowed_region(
     textured_image: ImageArray,
     left_half_mask: np.ndarray,
 ) -> None:
-    detector = DetectionParameters(method=DetectionMethod.SIFT).build_detector()
-    masked = detector.detect(textured_image, left_half_mask)
+    masked = SiftParameters().build_detector().detect(textured_image, left_half_mask)
     assert len(masked) > 0
     assert bool(np.all(masked.keypoints.x < textured_image.shape[1] / 2))
 
@@ -63,13 +120,33 @@ def test_mask_is_honoured_by_methods_that_ignore_it(
     textured_image: ImageArray,
     left_half_mask: np.ndarray,
 ) -> None:
-    detector = DetectionParameters(method=DetectionMethod.SIMPLE_BLOB).build_detector()
-    masked = detector.detect(textured_image, left_half_mask)
+    masked = SimpleBlobParameters().build_detector().detect(textured_image, left_half_mask)
     assert bool(np.all(masked.keypoints.x < textured_image.shape[1] / 2))
 
 
+def test_mask_and_cap_apply_together(
+    textured_image: ImageArray,
+    left_half_mask: np.ndarray,
+) -> None:
+    detector = SiftParameters(max_keypoints=15).build_detector()
+    result = detector.detect(textured_image, left_half_mask)
+    assert len(result) == 15
+    assert bool(np.all(result.keypoints.x < textured_image.shape[1] / 2))
+
+
+def test_cap_never_reaches_past_the_mask(
+    textured_image: ImageArray,
+    left_half_mask: np.ndarray,
+) -> None:
+    unmasked = len(SiftParameters().build_detector().detect(textured_image))
+    detector = SiftParameters(max_keypoints=unmasked).build_detector()
+    result = detector.detect(textured_image, left_half_mask)
+    assert len(result) < unmasked
+    assert bool(np.all(result.keypoints.x < textured_image.shape[1] / 2))
+
+
 def test_mask_shape_must_match_the_image(textured_image: ImageArray) -> None:
-    detector = DetectionParameters(method=DetectionMethod.SIFT).build_detector()
+    detector = SiftParameters().build_detector()
     with pytest.raises(ValueError, match="mask shape must match the image"):
         detector.detect(textured_image, np.ones((7, 7), dtype=np.uint8))
 
@@ -78,36 +155,54 @@ def test_scaling_maps_coordinates_back_to_the_input_image(
     textured_image: ImageArray,
 ) -> None:
     height, width = textured_image.shape[:2]
-    detector = DetectionParameters(
-        method=DetectionMethod.SIFT,
-        scale_factor=0.5,
-    ).build_detector()
-    result = detector.detect(textured_image)
+    result = SiftParameters(scale_factor=0.5).build_detector().detect(textured_image)
     assert len(result) > 0
     assert bool(np.all(result.keypoints.inside_bounds(height, width)))
 
 
 def test_max_keypoints_caps_the_result(textured_image: ImageArray) -> None:
-    detector = DetectionParameters(
-        method=DetectionMethod.SIFT,
-        max_keypoints=25,
-    ).build_detector()
-    assert len(detector.detect(textured_image)) == 25
+    assert len(SiftParameters(max_keypoints=25).build_detector().detect(textured_image)) == 25
+
+
+def test_max_keypoints_keeps_the_strongest_in_order(textured_image: ImageArray) -> None:
+    full = SiftParameters().build_detector().detect(textured_image)
+    capped = SiftParameters(max_keypoints=20).build_detector().detect(textured_image)
+    responses = capped.keypoints.responses
+    assert bool(np.all(responses[:-1] >= responses[1:]))
+    assert float(responses.min()) >= float(np.sort(full.keypoints.responses)[-20])
 
 
 def test_brief_adds_binary_descriptors(textured_image: ImageArray) -> None:
-    detector = DetectionParameters(
-        method=DetectionMethod.FAST,
-        is_brief_applied=True,
-    ).build_detector()
-    result = detector.detect(textured_image)
+    result = FastParameters(is_brief_applied=True).build_detector().detect(textured_image)
     assert result.descriptor_kind is DescriptorKind.BINARY
     assert result.descriptors is not None
 
 
+def test_brief_descriptor_length_reaches_the_backend(textured_image: ImageArray) -> None:
+    result = (
+        AgastParameters(is_brief_applied=True, brief_descriptor_bytes=64)
+        .build_detector()
+        .detect(textured_image)
+    )
+    assert result.descriptors is not None
+    assert result.descriptor_dimension == 64
+
+
+def test_brief_replaces_the_descriptors_of_a_binary_method(textured_image: ImageArray) -> None:
+    plain = OrbParameters().build_detector().detect(textured_image)
+    brief = (
+        OrbParameters(is_brief_applied=True, brief_descriptor_bytes=64)
+        .build_detector()
+        .detect(textured_image)
+    )
+    assert plain.descriptor_dimension == 32
+    assert brief.descriptor_kind is DescriptorKind.BINARY
+    assert brief.descriptor_dimension == 64
+
+
 def test_brief_is_rejected_for_methods_that_cannot_take_it() -> None:
     with pytest.raises(ValueError, match="BRIEF descriptors are not available"):
-        DetectionParameters(method=DetectionMethod.SIFT, is_brief_applied=True)
+        SiftParameters(is_brief_applied=True)
 
 
 def test_harris_reports_a_response_per_corner(textured_image: ImageArray) -> None:
@@ -116,30 +211,30 @@ def test_harris_reports_a_response_per_corner(textured_image: ImageArray) -> Non
     assert result.keypoints.is_response_available
 
 
-def test_harris_suppression_reduces_the_corner_count(
+def test_shi_tomasi_reports_a_response_per_corner(textured_image: ImageArray) -> None:
+    result = ShiTomasiParameters(response_threshold=0.05).build_detector().detect(textured_image)
+    assert len(result) > 0
+    assert result.keypoints.is_response_available
+    assert bool(np.all(~np.isnan(result.keypoints.responses)))
+
+
+@pytest.mark.parametrize("parameter_class", [HarrisParameters, ShiTomasiParameters])
+def test_corner_suppression_reduces_the_corner_count(
+    parameter_class: type[HarrisParameters | ShiTomasiParameters],
     textured_image: ImageArray,
 ) -> None:
-    suppressed = HarrisParameters(response_threshold=0.05).build_detector().detect(textured_image)
+    suppressed = parameter_class(response_threshold=0.05).build_detector().detect(textured_image)
     raw = (
-        HarrisParameters(
-            response_threshold=0.05,
-            is_non_max_suppressed=False,
-        )
+        parameter_class(response_threshold=0.05, is_non_max_suppressed=False)
         .build_detector()
         .detect(textured_image)
     )
     assert len(suppressed) < len(raw)
 
 
-def test_shi_tomasi_honours_its_corner_cap(textured_image: ImageArray) -> None:
-    result = ShiTomasiParameters(max_corners=40).build_detector().detect(textured_image)
+def test_shi_tomasi_honours_its_keypoint_cap(textured_image: ImageArray) -> None:
+    result = ShiTomasiParameters(max_keypoints=40).build_detector().detect(textured_image)
     assert len(result) <= 40
-
-
-def test_base_parameters_reject_the_corner_methods() -> None:
-    parameters = DetectionParameters(method=DetectionMethod.HARRIS)
-    with pytest.raises(ValueError, match="needs HarrisParameters"):
-        parameters.build_detector()
 
 
 def test_harris_parameters_reject_a_foreign_method() -> None:
@@ -149,15 +244,11 @@ def test_harris_parameters_reject_a_foreign_method() -> None:
 
 def test_negative_scale_factor_is_rejected() -> None:
     with pytest.raises(ValueError, match="scale_factor must be positive"):
-        DetectionParameters(scale_factor=0.0)
+        SiftParameters(scale_factor=0.0)
 
 
-def test_result_filtering_keeps_descriptors_aligned(
-    textured_image: ImageArray,
-) -> None:
-    result = (
-        DetectionParameters(method=DetectionMethod.SIFT).build_detector().detect(textured_image)
-    )
+def test_result_filtering_keeps_descriptors_aligned(textured_image: ImageArray) -> None:
+    result = SiftParameters().build_detector().detect(textured_image)
     kept = result.top_by_response(10)
     assert kept.descriptors is not None
     assert kept.descriptors.shape[0] == len(kept) == 10
@@ -168,3 +259,42 @@ def test_empty_result_is_consistent() -> None:
     assert result.is_empty
     assert result.descriptor_kind is DescriptorKind.NONE
     assert result.descriptor_dimension == 0
+
+
+def test_parameters_reject_mutation() -> None:
+    parameters = SiftParameters(scale_factor=0.5)
+    with pytest.raises(FrozenInstanceError):
+        parameters.scale_factor = 0.25  # type: ignore[misc]
+
+
+def test_image_scaler_follows_the_settings_it_is_derived_from() -> None:
+    assert SiftParameters(scale_factor=0.5).image_scaler.scale_factor == 0.5
+    assert SiftParameters().image_scaler.is_identity
+
+
+def test_equal_configurations_compare_equal_and_hash() -> None:
+    assert SiftParameters(scale_factor=0.5) == SiftParameters(scale_factor=0.5)
+    assert len({SiftParameters(), SiftParameters()}) == 1
+
+
+def test_the_cap_orders_by_response_whether_or_not_it_binds(
+    textured_image: ImageArray,
+) -> None:
+    detected = len(SiftParameters().build_detector().detect(textured_image))
+    for cap in (detected + 10, detected, detected - 1):
+        responses = (
+            SiftParameters(max_keypoints=cap)
+            .build_detector()
+            .detect(textured_image)
+            .keypoints.responses
+        )
+        assert bool(np.all(responses[:-1] >= responses[1:])), cap
+
+
+def test_detections_are_read_only(textured_image: ImageArray) -> None:
+    result = SiftParameters(max_keypoints=10).build_detector().detect(textured_image)
+    with pytest.raises(ValueError, match="read-only"):
+        result.keypoints.coordinates[0, 0] = 0.0
+    assert result.descriptors is not None
+    with pytest.raises(ValueError, match="read-only"):
+        result.descriptors[0, 0] = 0

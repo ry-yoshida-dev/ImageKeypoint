@@ -51,13 +51,13 @@ class DenseFlowDrawer:
         ImageArray
             Three-channel BGR image with the same spatial shape as the field.
         """
-        magnitudes = result.magnitudes
-        reference = self._reference_magnitude(magnitudes)
+        polar = result.to_polar()
+        reference = self._reference_magnitude(polar.magnitudes)
         hsv: UInt8Array = np.empty((result.height, result.width, 3), dtype=np.uint8)
-        hsv[:, :, 0] = (result.angles * (HUE_RANGE / FULL_TURN)).astype(np.uint8)
+        hsv[:, :, 0] = (polar.angles * (HUE_RANGE / FULL_TURN)).astype(np.uint8)
         hsv[:, :, 1] = MAX_CHANNEL
         hsv[:, :, 2] = np.clip(
-            magnitudes * (MAX_CHANNEL / reference),
+            polar.magnitudes * (MAX_CHANNEL / reference),
             0.0,
             MAX_CHANNEL,
         ).astype(np.uint8)

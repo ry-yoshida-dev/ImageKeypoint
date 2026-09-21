@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import cv2
 
-from ..method import DetectionMethod
+from .cv2_lookup import Cv2Lookup
+from .method import DetectionMethod
+
+if TYPE_CHECKING:
+    from .parameters import BackendArguments
 
 FACTORY_NAMES: dict[DetectionMethod, str] = {
     DetectionMethod.SIFT: "SIFT_create",
@@ -23,16 +27,19 @@ BRIEF_FACTORY_NAME = "BriefDescriptorExtractor_create"
 
 class Feature2DResolver:
     """
-    Locates OpenCV feature factories across builds.
+    Instantiates OpenCV feature factories across builds.
 
-    OpenCV 5.0 moved BRISK, KAZE, AKAZE, AGAST and BRIEF out of the top-level ``cv2``
-    namespace into ``cv2.xfeatures2d``, and some wheels omit ``xfeatures2d`` entirely.
-    This resolver looks in both namespaces and raises a message naming the build when a
-    factory is genuinely absent, instead of failing at import time.
+    The factory is located with :class:`Cv2Lookup`, which spans ``cv2`` and
+    ``cv2.xfeatures2d``, and then called with the arguments the parameter class
+    supplies. Every configurable value reaches the backend through this one call, so a
+    setting cannot be silently dropped on the way.
     """
 
     @staticmethod
-    def create_detector(method: DetectionMethod) -> cv2.Feature2D:
+    def create_detector(
+        method: DetectionMethod,
+        arguments: BackendArguments,
+    ) -> cv2.Feature2D:
         """
         Instantiate the OpenCV detector for a method.
 
@@ -40,6 +47,8 @@ class Feature2DResolver:
         ----------
         method : DetectionMethod
             Method to instantiate. Must be backed by ``cv2.Feature2D``.
+        arguments : BackendArguments
+            Keyword arguments for the factory, named as OpenCV declares them.
 
         Returns
         -------
@@ -56,12 +65,17 @@ class Feature2DResolver:
         factory_name = FACTORY_NAMES.get(method)
         if factory_name is None:
             raise ValueError(f"{method.value} is not backed by cv2.Feature2D")
-        return Feature2DResolver._resolve(factory_name, method.value)()
+        return Feature2DResolver._resolve(factory_name, method.value)(**arguments)
 
     @staticmethod
-    def create_brief_extractor() -> cv2.Feature2D:
+    def create_brief_extractor(arguments: BackendArguments) -> cv2.Feature2D:
         """
         Instantiate the BRIEF descriptor extractor.
+
+        Parameters
+        ----------
+        arguments : BackendArguments
+            Keyword arguments for the factory, named as OpenCV declares them.
 
         Returns
         -------
@@ -73,10 +87,10 @@ class Feature2DResolver:
         RuntimeError
             If the installed OpenCV build does not provide BRIEF.
         """
-        return Feature2DResolver._resolve(BRIEF_FACTORY_NAME, "BRIEF")()
+        return Feature2DResolver._resolve(BRIEF_FACTORY_NAME, "BRIEF")(**arguments)
 
     @staticmethod
-    def _resolve(factory_name: str, label: str) -> Callable[[], cv2.Feature2D]:
+    def _resolve(factory_name: str, label: str) -> Callable[..., cv2.Feature2D]:
         """
         Find a factory in ``cv2`` or ``cv2.xfeatures2d``.
 
@@ -89,7 +103,7 @@ class Feature2DResolver:
 
         Returns
         -------
-        Callable[[], cv2.Feature2D]
+        Callable[..., cv2.Feature2D]
             The factory function.
 
         Raises
@@ -97,15 +111,7 @@ class Feature2DResolver:
         RuntimeError
             If neither namespace provides ``factory_name``.
         """
-        factory = getattr(cv2, factory_name, None)
-        if factory is None:
-            extra_module = getattr(cv2, "xfeatures2d", None)
-            factory = getattr(extra_module, factory_name, None)
-        if factory is None:
-            raise RuntimeError(
-                f"{label} is unavailable in this OpenCV build (cv2 {cv2.__version__}). "
-                f"Neither cv2.{factory_name} nor cv2.xfeatures2d.{factory_name} exists. "
-                "Install a build that ships the opencv_contrib xfeatures2d module, or "
-                "select a different DetectionMethod."
-            )
-        return cast(Callable[[], cv2.Feature2D], factory)
+        return cast(
+            Callable[..., cv2.Feature2D],
+            Cv2Lookup.attribute(factory_name, label),
+        )

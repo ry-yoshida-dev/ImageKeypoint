@@ -5,18 +5,17 @@ from dataclasses import dataclass, field
 from ..descriptor import DescriptorKind, DistanceMetric
 from .backend import MatchBackend
 from .backends import (
+    DEFAULT_BLOCK_SIZE,
     BruteForceKnnSearch,
     FlannKnnSearch,
     KnnSearch,
     NumpyKnnSearch,
 )
 from .flann_parameter import FlannParameters
-from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS
-
-DEFAULT_BLOCK_SIZE = 2048
+from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS, SINGLE_NEIGHBOR
 
 
-@dataclass
+@dataclass(frozen=True)
 class MatchingParameters:
     """
     Full configuration of a matching run.
@@ -34,15 +33,18 @@ class MatchingParameters:
         Search strategy.
     neighbor_count : int
         Number of nearest neighbours retrieved per query descriptor. The ratio test
-        needs at least two.
+        needs at least two. This is what :meth:`KeypointMatcher.search_neighbors`
+        returns; the matching pipeline itself retrieves only what it reads, which
+        :attr:`required_neighbor_count` states.
     is_ratio_test_enabled : bool
         Whether to keep only matches whose nearest neighbour is distinctly closer than
         the second nearest.
     ratio_threshold : float
         Ratio a match must beat when the ratio test is enabled, in ``(0, 1)``.
-    is_mutual_best_enabled : bool
-        Whether to keep only matches that are closest from both sides. This is the
-        cross-check filter, applied after the ratio test.
+    is_cross_check_enabled : bool
+        Whether to keep only matches that are closest from both sides, applied after
+        the ratio test. This runs a second, gallery-to-query search, so it costs
+        roughly as much again as the forward pass.
     max_distance : float | None
         Optional upper bound on descriptor distance, applied last.
     block_size : int
@@ -56,7 +58,7 @@ class MatchingParameters:
     neighbor_count: int = 2
     is_ratio_test_enabled: bool = True
     ratio_threshold: float = 0.75
-    is_mutual_best_enabled: bool = False
+    is_cross_check_enabled: bool = False
     max_distance: float | None = None
     block_size: int = DEFAULT_BLOCK_SIZE
     flann_parameters: FlannParameters = field(default_factory=FlannParameters)
@@ -83,6 +85,25 @@ class MatchingParameters:
             raise ValueError(f"max_distance must be positive when set, got {self.max_distance}")
         if self.block_size < 1:
             raise ValueError(f"block_size must be at least 1, got {self.block_size}")
+
+    @property
+    def required_neighbor_count(self) -> int:
+        """
+        Number of neighbours the matching pipeline actually reads.
+
+        The ratio test compares the two nearest neighbours, so it needs the configured
+        retrieval depth. Without it only the nearest neighbour is ever read, and
+        retrieving more would be work thrown away — measurably so for the backends that
+        build a match object per neighbour.
+
+        Returns
+        -------
+        int
+            ``neighbor_count`` when the ratio test is enabled, otherwise one.
+        """
+        if self.is_ratio_test_enabled:
+            return self.neighbor_count
+        return SINGLE_NEIGHBOR
 
     @property
     def distance_metric(self) -> DistanceMetric:

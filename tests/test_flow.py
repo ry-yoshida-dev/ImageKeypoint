@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from image_keypoint import (
+    ArrayNormalizer,
     DenseFlowResult,
     FarnebackFlow,
     FarnebackParameters,
@@ -206,8 +207,8 @@ def test_statistics_ignore_untracked_rows() -> None:
 
 def test_error_filtering_tightens_the_status_without_dropping_rows() -> None:
     result = SparseFlowResult(
-        source_coordinates=np.zeros((2, 2)),
-        target_coordinates=np.zeros((2, 2)),
+        source_coordinates=np.zeros((2, 2), dtype=np.float32),
+        target_coordinates=np.zeros((2, 2), dtype=np.float32),
         is_tracked=np.array([True, True]),
         errors=np.array([0.1, 9.0]),
     )
@@ -218,10 +219,10 @@ def test_error_filtering_tightens_the_status_without_dropping_rows() -> None:
 
 def test_bounds_filtering_rejects_targets_outside_the_frame() -> None:
     result = SparseFlowResult(
-        source_coordinates=np.zeros((2, 2)),
+        source_coordinates=np.zeros((2, 2), dtype=np.float32),
         target_coordinates=np.array([[5.0, 5.0], [-1.0, 5.0]]),
         is_tracked=np.array([True, True]),
-        errors=np.zeros(2),
+        errors=np.zeros(2, dtype=np.float32),
     )
     assert result.filtered_by_bounds(height=10, width=10).is_tracked.tolist() == [
         True,
@@ -231,10 +232,10 @@ def test_bounds_filtering_rejects_targets_outside_the_frame() -> None:
 
 def test_tracked_drops_the_failures() -> None:
     result = SparseFlowResult(
-        source_coordinates=np.zeros((3, 2)),
-        target_coordinates=np.zeros((3, 2)),
+        source_coordinates=np.zeros((3, 2), dtype=np.float32),
+        target_coordinates=np.zeros((3, 2), dtype=np.float32),
         is_tracked=np.array([True, False, True]),
-        errors=np.zeros(3),
+        errors=np.zeros(3, dtype=np.float32),
     )
     assert result.tracked().count == 2
 
@@ -244,7 +245,7 @@ def test_sparse_result_accepts_the_opencv_layout() -> None:
         source_coordinates=np.zeros((3, 1, 2), dtype=np.float32),
         target_coordinates=np.zeros((3, 1, 2), dtype=np.float32),
         is_tracked=np.ones(3, dtype=np.bool_),
-        errors=np.zeros(3),
+        errors=np.zeros(3, dtype=np.float32),
     )
     assert result.source_coordinates.shape == (3, 2)
 
@@ -281,7 +282,8 @@ def test_lucas_kanade_reads_a_single_channel_frame(
         prev_image = arguments["prevImg"]
         assert isinstance(prev_image, np.ndarray)
         ranks.append(prev_image.ndim)
-        return track(**arguments)
+        # The spy forwards OpenCV's keyword arguments unchanged, which no overload can express.
+        return track(**arguments)  # type: ignore[call-overload]  # pyright: ignore[reportCallIssue, reportUnknownVariableType, reportArgumentType]
 
     monkeypatch.setattr(cv2, "calcOpticalFlowPyrLK", counted)
     processor = SparseFlow(parameters=SparseFlowParameters())
@@ -339,7 +341,7 @@ def test_rlof_reads_a_grayscale_frame_without_a_colour_round_trip(
 
     def counted(image: ImageArray, code: int) -> ImageArray:
         conversions.append(code)
-        return convert(image, code)
+        return ArrayNormalizer.to_image(convert(image, code))
 
     monkeypatch.setattr(cv2, "cvtColor", counted)
     processor = SparseFlow(parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF))

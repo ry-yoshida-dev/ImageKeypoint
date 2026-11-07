@@ -37,7 +37,8 @@ def build(method: DetectionMethod) -> DetectionParameters:
     DetectionParameters
         Freshly constructed parameters of the method's own class.
     """
-    return method.parameter_class()
+    # Every subclass defaults `method`, which `type[DetectionParameters]` cannot express.
+    return method.parameter_class()  # type: ignore[call-arg]  # pyright: ignore[reportCallIssue]
 
 
 @pytest.mark.parametrize("method", list(DetectionMethod), ids=lambda m: m.value)

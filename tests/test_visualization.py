@@ -84,7 +84,7 @@ def test_sparse_flow_drawer_marks_tracks_and_losses(
         source_coordinates=np.array([[50.0, 50.0], [80.0, 80.0]]),
         target_coordinates=np.array([[60.0, 55.0], [80.0, 80.0]]),
         is_tracked=np.array([True, False]),
-        errors=np.zeros(2),
+        errors=np.zeros(2, dtype=np.float32),
     )
     canvas = SparseFlowDrawer(
         track_color=(0, 255, 0),

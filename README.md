@@ -65,7 +65,9 @@ estimation = pair.estimate_geometry(model=GeometricModel.HOMOGRAPHY)
 inliers = pair.select(estimation.is_inlier)
 cv2.imwrite("matches.png", MatchDrawer(max_matches=100).draw(query_image, gallery_image, inliers))
 
-dense = FarnebackFlow(parameters=FarnebackParameters(scale_factor=0.5)).run(query_image, gallery_image)
+dense = FarnebackFlow(parameters=FarnebackParameters(scale_factor=0.5)).run(
+    query_image, gallery_image
+)
 sparse = SparseFlow(parameters=SparseFlowParameters()).run(query_image, gallery_image)
 print(dense.mean_displacement, sparse.median_displacement)
 ```

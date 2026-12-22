@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
-
-from .type_alias import Float32Array, IndexArray
+from array_type import Float32Array, IndexArray
 
 
 class TopSelection:

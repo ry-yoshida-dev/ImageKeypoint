@@ -3,8 +3,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from array_type import UInt8Array
+
 from ..image_processing import ImageScaler, ImageValidator
-from ..type_alias import ImageArray, MaskArray, UInt8Array
+from ..type_alias import ImageArray, MaskArray
 from .method import DetectionMethod
 from .parameters import DetectionParameters
 from .result import DetectionResult

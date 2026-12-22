@@ -4,18 +4,12 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
 from .keypoint import UNKNOWN_ATTRIBUTE, UNKNOWN_INDEX, Keypoint
 from .read_only_array import ReadOnlyArray
 from .top_selection import TopSelection
-from .type_alias import (
-    BoolArray,
-    Float32Array,
-    IndexArray,
-    Int32Array,
-    MaskArray,
-    Selector,
-)
+from .type_alias import MaskArray, Selector
 
 STRUCTURED_DTYPE = np.dtype(
     [

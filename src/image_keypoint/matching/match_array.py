@@ -3,10 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
 from ..read_only_array import ReadOnlyArray
 from ..top_selection import TopSelection
-from ..type_alias import BoolArray, Float32Array, IndexArray, Int32Array, Selector
+from ..type_alias import Selector
 
 
 @dataclass(frozen=True, eq=False)

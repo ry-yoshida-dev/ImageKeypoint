@@ -4,9 +4,10 @@ from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
+from array_type import UInt8Array
 
 from ...image_processing import ArrayNormalizer
-from ...type_alias import DescriptorArray, ImageArray, UInt8Array
+from ...type_alias import DescriptorArray, ImageArray
 from ..detector import Detector
 from ..parameters import Feature2DParameters
 from ..result import DetectionResult

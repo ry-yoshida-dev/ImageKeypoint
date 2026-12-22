@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import BoolArray, Float64Array
 
 from ...read_only_array import ReadOnlyArray
-from ...type_alias import BoolArray, Float64Array
 from .model import GeometricModel
 
 

@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from array_type import BoolArray, Float32Array
+
 from ..descriptor import DescriptorKind
 from ..keypoint_array import KeypointArray
 from ..read_only_array import ReadOnlyArray
-from ..type_alias import BoolArray, DescriptorArray, Float32Array, MaskArray, Selector
+from ..type_alias import DescriptorArray, MaskArray, Selector
 from .method import DetectionMethod
 
 

@@ -3,8 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import BoolArray, Int32Array
 
-from ..type_alias import BoolArray, DescriptorArray, Int32Array
+from ..type_alias import DescriptorArray
 from .backends import KnnSearch
 from .knn_match_array import SINGLE_NEIGHBOR
 from .match_array import MatchArray

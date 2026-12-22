@@ -4,8 +4,7 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-
-from .type_alias import Float32Array
+from array_type import Float32Array
 
 UNKNOWN_ATTRIBUTE = float("nan")
 UNKNOWN_INDEX = -1

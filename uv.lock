@@ -7,8 +7,16 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-10-31T14:12:59.279606Z"
+exclude-newer = "2026-12-15T02:36:58.859537Z"
 exclude-newer-span = "P7D"
+
+[[package]]
+name = "array-type"
+version = "0.1.0"
+source = { git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4#9000dfb88da405c2bff976895afdfff6a76096b4" }
+dependencies = [
+    { name = "numpy" },
+]
 
 [[package]]
 name = "ast-serialize"
@@ -100,6 +108,7 @@ name = "image-keypoint"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "array-type" },
     { name = "numpy" },
     { name = "opencv-contrib-python" },
 ]
@@ -114,6 +123,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4" },
     { name = "basedpyright", marker = "extra == 'dev'", specifier = ">=1.40.2" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.8" },
     { name = "numpy", specifier = ">=1.24" },

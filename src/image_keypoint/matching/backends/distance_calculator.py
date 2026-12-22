@@ -3,9 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float32Array
 
 from ...descriptor import DistanceMetric
-from ...type_alias import DescriptorArray, Float32Array
+from ...type_alias import DescriptorArray
 from .gallery_projection import GalleryProjection
 
 

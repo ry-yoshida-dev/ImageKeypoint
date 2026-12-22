@@ -5,10 +5,11 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+from array_type import BoolArray, Float32Array, UInt8Array
 
 from ...image_processing import GrayscaleConverter
 from ...keypoint_array import KeypointArray
-from ...type_alias import BoolArray, Float32Array, ImageArray, UInt8Array
+from ...type_alias import ImageArray
 from ..detector import Detector
 from ..parameters import CornerResponseParameters
 from ..result import DetectionResult

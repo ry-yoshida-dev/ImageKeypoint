@@ -5,10 +5,10 @@ from functools import cached_property
 
 import cv2
 import numpy as np
+from array_type import BoolArray, Float32Array
 
 from ...image_processing import ArrayNormalizer, Interpolation
 from ...read_only_array import ReadOnlyArray
-from ...type_alias import BoolArray, Float32Array
 from .cartesian import FlowCartesian
 from .polar import FlowPolar
 

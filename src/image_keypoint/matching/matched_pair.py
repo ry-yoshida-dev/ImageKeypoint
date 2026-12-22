@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from functools import cached_property
 
 import numpy as np
+from array_type import Float32Array
 
 from ..detection import DetectionResult
 from ..keypoint_array import KeypointArray
 from ..read_only_array import ReadOnlyArray
-from ..type_alias import DescriptorArray, Float32Array, Selector
+from ..type_alias import DescriptorArray, Selector
 from .geometry import (
     GeometricEstimation,
     GeometricModel,

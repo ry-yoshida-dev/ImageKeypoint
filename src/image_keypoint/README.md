@@ -15,7 +15,7 @@ intended import style.
 | [`keypoint.py`](./keypoint.py) | `Keypoint`, one record, returned by integer indexing |
 | [`top_selection.py`](./top_selection.py) | `TopSelection`, the `count` smallest values of a column without sorting the rest |
 | [`read_only_array.py`](./read_only_array.py) | `ReadOnlyArray`, the read-only view every value type stores its columns as |
-| [`type_alias.py`](./type_alias.py) | Precisely typed array aliases used throughout the package |
+| [`type_alias.py`](./type_alias.py) | Domain-specific aliases (images, masks, descriptors, selectors, colours); dtype aliases come from `array_type` |
 | [`descriptor/`](./descriptor/README.md) | `DescriptorKind` and the `DistanceMetric` it implies |
 | [`image_processing/`](./image_processing/README.md) | Resize, channel conversion, validation and dtype normalisation at the OpenCV boundary |
 | [`detection/`](./detection/README.md) | Detectors, their parameters and `DetectionResult` |

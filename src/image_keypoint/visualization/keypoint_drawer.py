@@ -4,10 +4,11 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+from array_type import Int32Array
 
 from ..image_processing import GrayscaleConverter
 from ..keypoint_array import KeypointArray
-from ..type_alias import ColorBGR, ImageArray, Int32Array
+from ..type_alias import ColorBGR, ImageArray
 
 DEFAULT_KEYPOINT_COLOR: ColorBGR = (0, 255, 0)
 

@@ -4,10 +4,11 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+from array_type import Float32Array
 
 from ..image_processing import GrayscaleConverter
 from ..matching import MatchedPair
-from ..type_alias import ColorBGR, Float32Array, ImageArray
+from ..type_alias import ColorBGR, ImageArray
 from .layout import SideBySideLayout
 
 DEFAULT_LINE_COLOR: ColorBGR = (0, 200, 0)

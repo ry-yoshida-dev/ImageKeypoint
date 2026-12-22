@@ -6,10 +6,11 @@ from typing import cast
 
 import cv2
 import numpy as np
+from array_type import Float32Array
 
 from ...detection import KeypointDetection, ShiTomasiParameters
 from ...image_processing import ArrayNormalizer, GrayscaleConverter
-from ...type_alias import Float32Array, ImageArray, MaskArray
+from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .algorithm import SparseFlowAlgorithm
 from .parameter import SparseFlowParameters

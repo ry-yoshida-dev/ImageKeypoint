@@ -1,3 +1,5 @@
+from array_type import BoolArray, Float32Array, Float64Array, IndexArray, Int32Array, UInt8Array
+
 from .descriptor import DescriptorKind, DistanceMetric
 from .detection import (
     AgastParameters,
@@ -71,19 +73,7 @@ from .matching import (
     OutlierFilter,
     RobustEstimator,
 )
-from .type_alias import (
-    BoolArray,
-    ColorBGR,
-    DescriptorArray,
-    Float32Array,
-    Float64Array,
-    ImageArray,
-    IndexArray,
-    Int32Array,
-    MaskArray,
-    Selector,
-    UInt8Array,
-)
+from .type_alias import ColorBGR, DescriptorArray, ImageArray, MaskArray, Selector
 from .visualization import (
     DenseFlowDrawer,
     KeypointDrawer,

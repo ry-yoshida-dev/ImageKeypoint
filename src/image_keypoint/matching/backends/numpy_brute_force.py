@@ -3,9 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float32Array, IndexArray
 
 from ...descriptor import DistanceMetric
-from ...type_alias import DescriptorArray, Float32Array, IndexArray
+from ...type_alias import DescriptorArray
 from ..knn_match_array import KnnMatchArray
 from .distance_calculator import DistanceCalculator
 from .neighbor_block import NeighborBlock

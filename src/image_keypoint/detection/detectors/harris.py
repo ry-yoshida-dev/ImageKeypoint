@@ -3,9 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import cv2
+from array_type import Float32Array
 
 from ...image_processing import ArrayNormalizer
-from ...type_alias import Float32Array, ImageArray
+from ...type_alias import ImageArray
 from ..parameters import HarrisParameters
 from .corner_response import CornerResponseDetector
 

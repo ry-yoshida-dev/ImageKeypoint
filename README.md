@@ -7,19 +7,12 @@ and optical flow on an OpenCV backend, and returns every result as NumPy arrays.
 rewrites [OpenCVKeypoint](https://github.com/ry-yoshida-dev/OpenCVKeypoint) around
 column-oriented, immutable result types.
 
-| Method | Type | Descriptor | Parameter class |
-| ------ | ---- | ---------- | --------------- |
-| `SIFT` | Feature | float | `SiftParameters` |
-| `KAZE` | Feature | float | `KazeParameters` |
-| `ORB` | Feature | binary | `OrbParameters` |
-| `BRISK` | Feature | binary | `BriskParameters` |
-| `AKAZE` | Feature | binary (MLDB) or float | `AkazeParameters` |
-| `FAST` | Corner | BRIEF (optional) | `FastParameters` |
-| `AGAST` | Corner | BRIEF (optional) | `AgastParameters` |
-| `MSER` | Region | BRIEF (optional) | `MserParameters` |
-| `SIMPLE_BLOB` | Blob | BRIEF (optional) | `SimpleBlobParameters` |
-| `HARRIS` | Corner | — | `HarrisParameters` |
-| `SHI_TOMASI` | Corner | — | `ShiTomasiParameters` |
+| Detection family | Methods | Descriptors |
+| ---------------- | ------- | ----------- |
+| [Scale invariant](src/image_keypoint/detection/methods/scale_invariant/README.md) | SIFT, KAZE, AKAZE, ORB, BRISK | float (SIFT, KAZE), binary (ORB, BRISK), either (AKAZE) |
+| [Segment test](src/image_keypoint/detection/methods/segment_test/README.md) | FAST, AGAST | BRIEF (optional) |
+| [Region](src/image_keypoint/detection/methods/region/README.md) | MSER, SimpleBlob | BRIEF (optional) |
+| [Corner response](src/image_keypoint/detection/methods/corner_response/README.md) | Harris, Shi-Tomasi | none |
 
 BRISK, KAZE, AKAZE, AGAST and BRIEF need an OpenCV build with the `opencv_contrib`
 `xfeatures2d` module on OpenCV 5.
@@ -70,4 +63,22 @@ dense = FarnebackFlow(parameters=FarnebackParameters(scale_factor=0.5)).run(
 )
 sparse = SparseFlow(parameters=SparseFlowParameters()).run(query_image, gallery_image)
 print(dense.mean_displacement, sparse.median_displacement)
+```
+
+Every settings class builds from a config section through DataclassInitializer or
+DictConfigHandler. Detection and the descriptor search name a method and its parameters;
+start from the YAML presets in [src/image_keypoint/config/](src/image_keypoint/config/README.md):
+
+```python
+from dataclass_initializer import DataclassInitializer
+
+from image_keypoint import DetectionMethodConfig, MatchingParameters
+
+detector = DataclassInitializer.build(
+    DetectionMethodConfig, {"method": "ORB", "parameters": {"feature_count": 4000}}
+).build_detector()
+parameters = DataclassInitializer.build(
+    MatchingParameters,
+    {"descriptor_kind": "binary", "search": {"method": "flann", "parameters": {"checks": 100}}},
+)
 ```

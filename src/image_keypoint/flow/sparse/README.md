@@ -11,7 +11,7 @@ stays aligned with whatever produced the keypoints.
 | Component | Description |
 | --------- | ----------- |
 | [`processor.py`](./processor.py) | `SparseFlow`, the tracking processor |
-| [`parameter.py`](./parameter.py) | `SparseFlowParameters` |
+| [`parameter.py`](./parameter.py) | `SparseFlowParameters`, the tracker settings and the detector that seeds it |
 | [`result.py`](./result.py) | `SparseFlowResult`, the tracking outcome as columns |
 | [`algorithm.py`](./algorithm.py) | `SparseFlowAlgorithm`, Lucas-Kanade or RLOF |
 | [`tracker_output.py`](./tracker_output.py) | `TrackerOutput`, an OpenCV tracker's three outputs, named |
@@ -20,15 +20,18 @@ stays aligned with whatever produced the keypoints.
 
 ```python
 from image_keypoint import (
-    ShiTomasiParameters,
+    DetectionMethod,
+    DetectionMethodConfig,
     SparseFlow,
     SparseFlowAlgorithm,
     SparseFlowParameters,
 )
 
 tracker = SparseFlow(
-    parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF),
-    detector=ShiTomasiParameters(max_keypoints=500).build_detector(),
+    parameters=SparseFlowParameters(
+        algorithm=SparseFlowAlgorithm.RLOF,
+        detection=DetectionMethodConfig(DetectionMethod.SHI_TOMASI, {"max_keypoints": 500}),
+    )
 )
 result = tracker.run(first, second)  # or source_coordinates=previous_positions
 usable = result.filtered_by_error(20.0).filtered_by_bounds(height, width).tracked()

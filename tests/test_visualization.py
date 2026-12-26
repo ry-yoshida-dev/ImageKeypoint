@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from image_keypoint import (
+    Color,
     DenseFlowDrawer,
     DenseFlowResult,
     DescriptorKind,
@@ -32,7 +33,7 @@ def test_keypoint_drawer_returns_a_colour_copy(textured_image: ImageArray) -> No
 
 def test_keypoint_drawer_marks_the_image(textured_image: ImageArray) -> None:
     keypoints = KeypointArray.from_coordinates(np.array([[100.0, 80.0]]), sizes=np.array([20.0]))
-    canvas = KeypointDrawer(color=(0, 0, 255)).draw(textured_image, keypoints)
+    canvas = KeypointDrawer(color=Color(red=255, green=0, blue=0)).draw(textured_image, keypoints)
     assert bool(np.any(canvas[:, :, 2] == 255))
 
 
@@ -87,8 +88,8 @@ def test_sparse_flow_drawer_marks_tracks_and_losses(
         errors=np.zeros(2, dtype=np.float32),
     )
     canvas = SparseFlowDrawer(
-        track_color=(0, 255, 0),
-        lost_color=(0, 0, 255),
+        track_color=Color(red=0, green=255, blue=0),
+        lost_color=Color(red=255, green=0, blue=0),
     ).draw(textured_image, result)
     assert canvas.shape == (*textured_image.shape[:2], CHANNEL_COUNT)
     assert bool(np.any(canvas[:, :, 1] == 255))
@@ -107,3 +108,12 @@ def test_drawers_reject_a_non_positive_thickness() -> None:
         KeypointDrawer(thickness=0)
     with pytest.raises(ValueError, match="thickness must be at least 1"):
         MatchDrawer(thickness=0)
+
+
+def test_color_reaches_opencv_in_blue_green_red_order() -> None:
+    assert Color(red=1, green=2, blue=3).to_bgr() == (3, 2, 1)
+
+
+def test_color_rejects_a_channel_outside_eight_bits() -> None:
+    with pytest.raises(ValueError, match="green must lie in"):
+        Color(red=0, green=256, blue=0)

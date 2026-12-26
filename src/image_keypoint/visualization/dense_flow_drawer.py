@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from array_type import UInt8Array
+from parameter_validator import ParameterValidator
 
 from ..flow import DenseFlowResult
 from ..image_processing import ArrayNormalizer
@@ -35,6 +36,8 @@ class DenseFlowDrawer:
     max_magnitude: float | None = None
 
     def __post_init__(self) -> None:
+        if self.max_magnitude is not None:
+            ParameterValidator.require_finite_numbers(max_magnitude=self.max_magnitude)
         if self.max_magnitude is not None and self.max_magnitude <= 0.0:
             raise ValueError(f"max_magnitude must be positive when set, got {self.max_magnitude}")
 

@@ -4,13 +4,15 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ..flow import SparseFlowResult
 from ..image_processing import GrayscaleConverter
-from ..type_alias import ColorBGR, ImageArray
+from ..type_alias import ImageArray
+from .color import Color
 
-DEFAULT_TRACK_COLOR: ColorBGR = (0, 220, 0)
-DEFAULT_LOST_COLOR: ColorBGR = (0, 0, 220)
+DEFAULT_TRACK_COLOR = Color(red=0, green=220, blue=0)
+DEFAULT_LOST_COLOR = Color(red=220, green=0, blue=0)
 
 
 @dataclass(frozen=True)
@@ -24,9 +26,9 @@ class SparseFlowDrawer:
 
     Attributes
     ----------
-    track_color : ColorBGR
-        Arrow colour for successful tracks as ``(blue, green, red)``.
-    lost_color : ColorBGR
+    track_color : Color
+        Arrow colour for successful tracks.
+    lost_color : Color
         Marker colour for lost keypoints.
     thickness : int
         Stroke width in pixels.
@@ -39,20 +41,23 @@ class SparseFlowDrawer:
         small motion visible without changing the result itself.
     """
 
-    track_color: ColorBGR = DEFAULT_TRACK_COLOR
-    lost_color: ColorBGR = DEFAULT_LOST_COLOR
+    track_color: Color = DEFAULT_TRACK_COLOR
+    lost_color: Color = DEFAULT_LOST_COLOR
     thickness: int = 1
     arrow_tip_ratio: float = 0.3
     is_lost_drawn: bool = True
     magnification: float = 1.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(
+            Color, track_color=self.track_color, lost_color=self.lost_color
+        )
+        ParameterValidator.require_integers(thickness=self.thickness)
+        ParameterValidator.require_open_unit_interval(arrow_tip_ratio=self.arrow_tip_ratio)
+        ParameterValidator.require_booleans(is_lost_drawn=self.is_lost_drawn)
+        ParameterValidator.require_finite_numbers(magnification=self.magnification)
         if self.thickness < 1:
             raise ValueError(f"thickness must be at least 1, got {self.thickness}")
-        if not 0.0 < self.arrow_tip_ratio < 1.0:
-            raise ValueError(
-                f"arrow_tip_ratio must lie strictly between 0 and 1, got {self.arrow_tip_ratio}"
-            )
         if self.magnification <= 0.0:
             raise ValueError(f"magnification must be positive, got {self.magnification}")
 
@@ -91,7 +96,7 @@ class SparseFlowDrawer:
                 canvas,
                 (start[0], start[1]),
                 (end[0], end[1]),
-                self.track_color,
+                self.track_color.to_bgr(),
                 self.thickness,
                 tipLength=self.arrow_tip_ratio,
             )
@@ -116,7 +121,7 @@ class SparseFlowDrawer:
             cv2.drawMarker(
                 canvas,
                 (center[0], center[1]),
-                self.lost_color,
+                self.lost_color.to_bgr(),
                 markerType=cv2.MARKER_TILTED_CROSS,
                 markerSize=6,
                 thickness=self.thickness,

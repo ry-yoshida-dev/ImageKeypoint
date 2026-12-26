@@ -5,14 +5,16 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from array_type import Float32Array
+from parameter_validator import ParameterValidator
 
 from ..image_processing import GrayscaleConverter
 from ..matching import MatchedPair
-from ..type_alias import ColorBGR, ImageArray
+from ..type_alias import ImageArray
+from .color import Color
 from .layout import SideBySideLayout
 
-DEFAULT_LINE_COLOR: ColorBGR = (0, 200, 0)
-DEFAULT_POINT_COLOR: ColorBGR = (0, 0, 255)
+DEFAULT_LINE_COLOR = Color(red=0, green=200, blue=0)
+DEFAULT_POINT_COLOR = Color(red=255, green=0, blue=0)
 
 
 @dataclass(frozen=True)
@@ -28,9 +30,9 @@ class MatchDrawer:
     ----------
     layout : SideBySideLayout
         Whether the second image sits to the right of or below the first.
-    line_color : ColorBGR
-        Colour of the connecting lines as ``(blue, green, red)``.
-    point_color : ColorBGR
+    line_color : Color
+        Colour of the connecting lines.
+    point_color : Color
         Colour of the endpoint markers.
     thickness : int
         Stroke width in pixels.
@@ -44,14 +46,24 @@ class MatchDrawer:
     """
 
     layout: SideBySideLayout = SideBySideLayout.HORIZONTAL
-    line_color: ColorBGR = DEFAULT_LINE_COLOR
-    point_color: ColorBGR = DEFAULT_POINT_COLOR
+    line_color: Color = DEFAULT_LINE_COLOR
+    point_color: Color = DEFAULT_POINT_COLOR
     thickness: int = 1
     point_radius: int = 3
     is_point_drawn: bool = True
     max_matches: int | None = None
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(SideBySideLayout, layout=self.layout)
+        ParameterValidator.require_instances(
+            Color, line_color=self.line_color, point_color=self.point_color
+        )
+        ParameterValidator.require_integers(
+            thickness=self.thickness,
+            point_radius=self.point_radius,
+            max_matches=self.max_matches,
+        )
+        ParameterValidator.require_booleans(is_point_drawn=self.is_point_drawn)
         if self.thickness < 1:
             raise ValueError(f"thickness must be at least 1, got {self.thickness}")
         if self.point_radius < 1:
@@ -89,10 +101,10 @@ class MatchDrawer:
         for start, end in zip(starts, ends, strict=True):
             begin = (start[0], start[1])
             finish = (end[0], end[1])
-            cv2.line(canvas, begin, finish, self.line_color, self.thickness)
+            cv2.line(canvas, begin, finish, self.line_color.to_bgr(), self.thickness)
             if self.is_point_drawn:
-                cv2.circle(canvas, begin, self.point_radius, self.point_color, -1)
-                cv2.circle(canvas, finish, self.point_radius, self.point_color, -1)
+                cv2.circle(canvas, begin, self.point_radius, self.point_color.to_bgr(), -1)
+                cv2.circle(canvas, finish, self.point_radius, self.point_color.to_bgr(), -1)
         return canvas
 
     def _compose(

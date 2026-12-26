@@ -24,8 +24,6 @@ section does, and is what `MatchingParameters.search` holds.
 ```python
 from image_keypoint import DistanceMetric, SearchMethod, SearchMethodConfig
 
-search = SearchMethodConfig(SearchMethod.NUMPY, {"block_size": 512}).build_search(
-    DistanceMetric.L2
-)
+search = SearchMethodConfig(SearchMethod.NUMPY, {"block_size": 512}).build_search(DistanceMetric.L2)
 neighbors = search.search(query_descriptors, gallery_descriptors, 2)
 ```

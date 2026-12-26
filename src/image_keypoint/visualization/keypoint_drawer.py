@@ -5,12 +5,14 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from array_type import Int32Array
+from parameter_validator import ParameterValidator
 
 from ..image_processing import GrayscaleConverter
 from ..keypoint_array import KeypointArray
-from ..type_alias import ColorBGR, ImageArray
+from ..type_alias import ImageArray
+from .color import Color
 
-DEFAULT_KEYPOINT_COLOR: ColorBGR = (0, 255, 0)
+DEFAULT_KEYPOINT_COLOR = Color(red=0, green=255, blue=0)
 
 
 @dataclass(frozen=True)
@@ -25,8 +27,8 @@ class KeypointDrawer:
 
     Attributes
     ----------
-    color : ColorBGR
-        Marker colour as ``(blue, green, red)``.
+    color : Color
+        Marker colour.
     thickness : int
         Stroke width in pixels.
     fallback_radius : int
@@ -37,13 +39,20 @@ class KeypointDrawer:
         Whether to draw a radial line showing each keypoint's orientation.
     """
 
-    color: ColorBGR = DEFAULT_KEYPOINT_COLOR
+    color: Color = DEFAULT_KEYPOINT_COLOR
     thickness: int = 1
     fallback_radius: int = 3
     is_size_drawn: bool = True
     is_angle_drawn: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(Color, color=self.color)
+        ParameterValidator.require_integers(
+            thickness=self.thickness, fallback_radius=self.fallback_radius
+        )
+        ParameterValidator.require_booleans(
+            is_size_drawn=self.is_size_drawn, is_angle_drawn=self.is_angle_drawn
+        )
         if self.thickness < 1:
             raise ValueError(f"thickness must be at least 1, got {self.thickness}")
         if self.fallback_radius < 1:
@@ -71,7 +80,7 @@ class KeypointDrawer:
         centers = np.rint(keypoints.coordinates).astype(np.int32).tolist()
         radii = self._radii(keypoints)
         for center, radius in zip(centers, radii.tolist(), strict=True):
-            cv2.circle(canvas, (center[0], center[1]), radius, self.color, self.thickness)
+            cv2.circle(canvas, (center[0], center[1]), radius, self.color.to_bgr(), self.thickness)
         if self.is_angle_drawn and keypoints.is_angle_available:
             self._draw_orientations(canvas, keypoints, radii)
         return canvas
@@ -131,6 +140,6 @@ class KeypointDrawer:
                 canvas,
                 (start[0], start[1]),
                 (end[0], end[1]),
-                self.color,
+                self.color.to_bgr(),
                 self.thickness,
             )

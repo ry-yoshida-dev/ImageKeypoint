@@ -80,8 +80,9 @@ from .matching import (
     SearchMethodConfig,
     SearchParameters,
 )
-from .type_alias import ColorBGR, DescriptorArray, ImageArray, MaskArray, Selector
+from .type_alias import DescriptorArray, ImageArray, MaskArray, Selector
 from .visualization import (
+    Color,
     DenseFlowDrawer,
     KeypointDrawer,
     MatchDrawer,
@@ -100,7 +101,7 @@ __all__ = [
     "BriskParameters",
     "BruteForceKnnSearch",
     "BruteForceSearchParameters",
-    "ColorBGR",
+    "Color",
     "CornerResponseDetector",
     "CornerResponseParameters",
     "CrossCheckFilter",

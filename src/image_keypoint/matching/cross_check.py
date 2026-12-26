@@ -111,20 +111,21 @@ class CrossCheckFilter:
             UNMATCHED,
             dtype=np.int32,
         )
-        if self.method is CrossCheckMethod.MUTUAL_RATIO_TEST and self.ratio_threshold is not None:
-            distinctive = self.search.search(
-                gallery_descriptors,
-                query_descriptors,
-                MINIMUM_RATIO_TEST_NEIGHBORS,
-            ).apply_ratio_test(self.ratio_threshold)
-            nearest_query[distinctive.query_indices] = distinctive.gallery_indices
-        else:
-            reverse = self.search.search(
-                gallery_descriptors,
-                query_descriptors,
-                SINGLE_NEIGHBOR,
-            )
-            nearest_query[reverse.query_indices] = reverse.gallery_indices[:, 0]
+        match self.method:
+            case CrossCheckMethod.MUTUAL_RATIO_TEST if self.ratio_threshold is not None:
+                distinctive = self.search.search(
+                    gallery_descriptors,
+                    query_descriptors,
+                    MINIMUM_RATIO_TEST_NEIGHBORS,
+                ).apply_ratio_test(self.ratio_threshold)
+                nearest_query[distinctive.query_indices] = distinctive.gallery_indices
+            case CrossCheckMethod.MUTUAL_NEAREST | CrossCheckMethod.MUTUAL_RATIO_TEST:
+                reverse = self.search.search(
+                    gallery_descriptors,
+                    query_descriptors,
+                    SINGLE_NEIGHBOR,
+                )
+                nearest_query[reverse.query_indices] = reverse.gallery_indices[:, 0]
         is_agreed: BoolArray = nearest_query[matches.gallery_indices] == matches.query_indices
         return is_agreed
 

@@ -38,8 +38,7 @@ def build(method: DetectionMethod) -> DetectionParameters:
     DetectionParameters
         Freshly constructed parameters of the method's own class.
     """
-    # Every subclass defaults `method`, which `type[DetectionParameters]` cannot express.
-    return method.parameter_class()  # type: ignore[call-arg]  # pyright: ignore[reportCallIssue]
+    return method.parameter_class()
 
 
 @pytest.mark.parametrize("method", list(DetectionMethod), ids=lambda m: m.value)
@@ -272,9 +271,18 @@ def test_shi_tomasi_honours_its_keypoint_cap(textured_image: ImageArray) -> None
     assert len(result) <= 40
 
 
-def test_harris_parameters_reject_a_foreign_method() -> None:
-    with pytest.raises(ValueError, match="HarrisParameters configures"):
-        HarrisParameters(method=DetectionMethod.SIFT)
+def test_a_method_registers_one_parameter_class() -> None:
+    with pytest.raises(TypeError, match="Harris already has parameters"):
+        _ = type("SecondHarrisParameters", (HarrisParameters,), {}, method=DetectionMethod.HARRIS)
+
+
+def test_parameters_reject_values_of_the_wrong_type() -> None:
+    with pytest.raises(TypeError, match="feature_count must be an integer"):
+        OrbParameters(feature_count=1.5)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]
+    with pytest.raises(TypeError, match="is_brief_applied must be a boolean"):
+        FastParameters(is_brief_applied=1)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]
+    with pytest.raises(ValueError, match="contrast_threshold must be finite"):
+        SiftParameters(contrast_threshold=float("nan"))
 
 
 def test_negative_scale_factor_is_rejected() -> None:

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from ..descriptor import DescriptorKind
 
 if TYPE_CHECKING:
-    from .parameters import DetectionParameters
+    from .parameter import DetectionParameters
 
     type ParameterClass = type[DetectionParameters]
 
@@ -185,19 +185,6 @@ class DetectionMethod(Enum):
         ParameterClass
             Subclass of ``DetectionParameters`` named after this method.
         """
-        from . import parameters
+        from .parameter import DetectionParameters
 
-        classes: dict[DetectionMethod, ParameterClass] = {
-            DetectionMethod.SIFT: parameters.SiftParameters,
-            DetectionMethod.ORB: parameters.OrbParameters,
-            DetectionMethod.BRISK: parameters.BriskParameters,
-            DetectionMethod.AKAZE: parameters.AkazeParameters,
-            DetectionMethod.KAZE: parameters.KazeParameters,
-            DetectionMethod.FAST: parameters.FastParameters,
-            DetectionMethod.AGAST: parameters.AgastParameters,
-            DetectionMethod.MSER: parameters.MserParameters,
-            DetectionMethod.SIMPLE_BLOB: parameters.SimpleBlobParameters,
-            DetectionMethod.HARRIS: parameters.HarrisParameters,
-            DetectionMethod.SHI_TOMASI: parameters.ShiTomasiParameters,
-        }
-        return classes[self]
+        return DetectionParameters.type_of(self)

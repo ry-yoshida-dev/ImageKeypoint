@@ -8,7 +8,7 @@ from array_type import UInt8Array
 from ..image_processing import ImageScaler, ImageValidator
 from ..type_alias import ImageArray, MaskArray
 from .method import DetectionMethod
-from .parameters import DetectionParameters
+from .parameter import DetectionParameters
 from .result import DetectionResult
 
 

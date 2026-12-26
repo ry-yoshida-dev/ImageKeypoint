@@ -1,35 +1,36 @@
-from .cv2_lookup import Cv2Lookup
 from .detector import Detector
-from .detectors import (
-    CornerResponseDetector,
+from .feature2d import (
+    BackendArguments,
     Feature2DDetector,
-    HarrisDetector,
-    ShiTomasiDetector,
+    Feature2DParameters,
+    OpenCVNamespace,
 )
 from .method import DetectionMethod
-from .parameters import (
+from .method_config import DetectionMethodConfig
+from .methods import (
     AgastParameters,
     AgastType,
     AkazeDescriptorType,
     AkazeParameters,
-    BackendArguments,
     BriskParameters,
+    CornerResponseDetector,
     CornerResponseParameters,
-    DetectionParameters,
     Diffusivity,
     FastParameters,
     FastType,
-    Feature2DParameters,
+    HarrisDetector,
     HarrisParameters,
     KazeParameters,
     MserParameters,
     OrbParameters,
     OrbScoreType,
+    ShiTomasiDetector,
     ShiTomasiParameters,
     SiftDescriptorNormalization,
     SiftParameters,
     SimpleBlobParameters,
 )
+from .parameter import DetectionParameters
 from .protocol import KeypointDetection
 from .result import DetectionResult
 
@@ -42,8 +43,8 @@ __all__ = [
     "BriskParameters",
     "CornerResponseDetector",
     "CornerResponseParameters",
-    "Cv2Lookup",
     "DetectionMethod",
+    "DetectionMethodConfig",
     "DetectionParameters",
     "DetectionResult",
     "Detector",
@@ -57,6 +58,7 @@ __all__ = [
     "KazeParameters",
     "KeypointDetection",
     "MserParameters",
+    "OpenCVNamespace",
     "OrbParameters",
     "OrbScoreType",
     "ShiTomasiDetector",

@@ -22,6 +22,8 @@ dependencies = [
   "numpy>=2.2",
   "opencv-contrib-python>=4.10",
   "array-type>=0.1.0",
+  "dataclass-initializer>=0.2.0",
+  "parameter-validator>=0.1.0",
 ]
 
 [project.urls]
@@ -41,6 +43,7 @@ python_files = ["test_*.py"]
 [dependency-groups]
 dev = [
   "basedpyright>=1.40.2",
+  "dictconfig-handler>=0.2.0",
   "mypy>=1.8",
   "pytest>=7.0",
   "ruff>=0.5",
@@ -78,7 +81,7 @@ typeCheckingMode = "strict"
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false}
+exclude-newer-package = {array-type = false, dataclass-initializer = false, dictconfig-handler = false, parameter-validator = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -86,3 +89,6 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
+dataclass-initializer = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
+parameter-validator = {index = "ry-yoshida-dev"}

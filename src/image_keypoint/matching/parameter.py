@@ -11,6 +11,7 @@ from .backends import (
     KnnSearch,
     NumpyKnnSearch,
 )
+from .cross_check_method import CrossCheckMethod
 from .flann_parameter import FlannParameters
 from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS, SINGLE_NEIGHBOR
 
@@ -45,6 +46,9 @@ class MatchingParameters:
         Whether to keep only matches that are closest from both sides, applied after
         the ratio test. This runs a second, gallery-to-query search, so it costs
         roughly as much again as the forward pass.
+    cross_check_method : CrossCheckMethod
+        How the gallery-to-query pass agrees with a match when the cross check is
+        enabled: as the nearest neighbour, or also by the ratio test.
     max_distance : float | None
         Optional upper bound on descriptor distance, applied last.
     block_size : int
@@ -59,6 +63,7 @@ class MatchingParameters:
     is_ratio_test_enabled: bool = True
     ratio_threshold: float = 0.75
     is_cross_check_enabled: bool = False
+    cross_check_method: CrossCheckMethod = CrossCheckMethod.MUTUAL_NEAREST
     max_distance: float | None = None
     block_size: int = DEFAULT_BLOCK_SIZE
     flann_parameters: FlannParameters = field(default_factory=FlannParameters)

@@ -17,6 +17,7 @@ index arrays throughout, so every filter is an array expression.
 | [`knn_match_array.py`](./knn_match_array.py) | `KnnMatchArray`, the `k` neighbours per query, and the ratio test |
 | [`matched_pair.py`](./matched_pair.py) | `MatchedPair`, two detection results plus the matches between them |
 | [`cross_check.py`](./cross_check.py) | `CrossCheckFilter`, agreement between the two directions |
+| [`cross_check_method.py`](./cross_check_method.py) | `CrossCheckMethod`, whether the reverse pass agrees as the nearest neighbour or also by the ratio test |
 | [`backend.py`](./backend.py) | `MatchBackend`, the three search strategies |
 | [`flann_parameter.py`](./flann_parameter.py) | `FlannParameters`, index and search settings for FLANN |
 | [`backends/`](./backends/README.md) | The nearest-descriptor search implementations |

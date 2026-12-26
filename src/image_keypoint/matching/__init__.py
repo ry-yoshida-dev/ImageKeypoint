@@ -11,6 +11,7 @@ from .backends import (
     NumpyKnnSearch,
 )
 from .cross_check import CrossCheckFilter
+from .cross_check_method import CrossCheckMethod
 from .flann_parameter import FlannParameters
 from .geometry import (
     GeometricEstimation,
@@ -29,6 +30,7 @@ __all__ = [
     "MINIMUM_RATIO_TEST_NEIGHBORS",
     "BruteForceKnnSearch",
     "CrossCheckFilter",
+    "CrossCheckMethod",
     "DescriptorConverter",
     "DistanceCalculator",
     "FlannKnnSearch",

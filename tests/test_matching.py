@@ -6,6 +6,8 @@ import pytest
 
 from image_keypoint import (
     BruteForceKnnSearch,
+    CrossCheckFilter,
+    CrossCheckMethod,
     DescriptorKind,
     DistanceCalculator,
     DistanceMetric,
@@ -192,6 +194,69 @@ def test_cross_check_consults_the_gallery_direction(
     kept = set(zip(checked.query_indices.tolist(), checked.gallery_indices.tolist()))
     every = set(zip(plain.query_indices.tolist(), plain.gallery_indices.tolist()))
     assert kept < every
+
+
+def _ambiguous_from_the_gallery() -> tuple[np.ndarray, np.ndarray]:
+    # Query 0 is close to gallery 0 and far from gallery 1, so it passes the ratio
+    # test; query 1 is nearly as close to gallery 0, so seen from gallery 0 the two
+    # queries are ambiguous.
+    query = np.zeros((2, SIFT_DIMENSION), dtype=np.float32)
+    gallery = np.zeros((2, SIFT_DIMENSION), dtype=np.float32)
+    gallery[0, 0] = 1.0
+    gallery[1, 1] = 10.0
+    query[0, 0] = 1.1
+    query[1, 0] = 0.9
+    query[1, 2] = 0.03
+    return (query, gallery)
+
+
+@pytest.mark.parametrize(
+    ("method", "expected"),
+    [
+        (CrossCheckMethod.MUTUAL_NEAREST, {(0, 0)}),
+        (CrossCheckMethod.MUTUAL_RATIO_TEST, set[tuple[int, int]]()),
+    ],
+)
+def test_mutual_ratio_test_rejects_a_match_ambiguous_from_the_gallery(
+    method: CrossCheckMethod, expected: set[tuple[int, int]]
+) -> None:
+    query, gallery = _ambiguous_from_the_gallery()
+    matcher = KeypointMatcher(
+        parameters=MatchingParameters(
+            descriptor_kind=DescriptorKind.FLOAT,
+            ratio_threshold=0.8,
+            is_cross_check_enabled=True,
+            cross_check_method=method,
+        )
+    )
+    matches = matcher.match_descriptors(query, gallery)
+    assert set(zip(matches.query_indices.tolist(), matches.gallery_indices.tolist())) == expected
+
+
+def test_mutual_ratio_test_without_the_ratio_test_is_mutual_nearest(
+    float_descriptors: tuple[np.ndarray, np.ndarray],
+) -> None:
+    query, gallery = float_descriptors
+    results = [
+        KeypointMatcher(
+            parameters=MatchingParameters(
+                descriptor_kind=DescriptorKind.FLOAT,
+                is_ratio_test_enabled=False,
+                is_cross_check_enabled=True,
+                cross_check_method=method,
+            )
+        ).match_descriptors(query, gallery)
+        for method in CrossCheckMethod
+    ]
+    for result in results[1:]:
+        np.testing.assert_array_equal(result.query_indices, results[0].query_indices)
+        np.testing.assert_array_equal(result.gallery_indices, results[0].gallery_indices)
+
+
+def test_cross_check_filter_validates_its_ratio_threshold() -> None:
+    search = MatchingParameters(descriptor_kind=DescriptorKind.FLOAT).build_search()
+    with pytest.raises(ValueError, match="ratio_threshold"):
+        _ = CrossCheckFilter(search=search, ratio_threshold=1.0)
 
 
 def test_cross_check_survives_an_empty_match_set() -> None:

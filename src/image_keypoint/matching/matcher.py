@@ -41,7 +41,13 @@ class KeypointMatcher:
 
     def __post_init__(self) -> None:
         self.search = self.parameters.build_search()
-        self.cross_check_filter = CrossCheckFilter(search=self.search)
+        self.cross_check_filter = CrossCheckFilter(
+            search=self.search,
+            method=self.parameters.cross_check_method,
+            ratio_threshold=(
+                self.parameters.ratio_threshold if self.parameters.is_ratio_test_enabled else None
+            ),
+        )
 
     def search_neighbors(
         self,

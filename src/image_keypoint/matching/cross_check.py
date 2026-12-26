@@ -7,7 +7,8 @@ from array_type import BoolArray, Int32Array
 
 from ..type_alias import DescriptorArray
 from .backends import KnnSearch
-from .knn_match_array import SINGLE_NEIGHBOR
+from .cross_check_method import CrossCheckMethod
+from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS, SINGLE_NEIGHBOR
 from .match_array import MatchArray
 
 UNMATCHED = -1
@@ -25,18 +26,35 @@ class CrossCheckFilter:
     query may be one that the forward pass never matched, or that the ratio test
     removed, and no amount of work on the forward matches alone can find it.
 
-    This is the same filter as ``cv2.BFMatcher(..., crossCheck=True)``, and it expects
-    the same input: matches in which each query descriptor appears at most once, paired
-    with its nearest gallery descriptor. :class:`KeypointMatcher` produces exactly that.
+    With :attr:`CrossCheckMethod.MUTUAL_NEAREST` this is the same filter as
+    ``cv2.BFMatcher(..., crossCheck=True)``; with
+    :attr:`CrossCheckMethod.MUTUAL_RATIO_TEST` and a ratio threshold, the
+    gallery-to-query pass must also pass the ratio test. Either expects matches in which
+    each query descriptor appears at most once, paired with its nearest gallery
+    descriptor. :class:`KeypointMatcher` produces exactly that.
 
     Attributes
     ----------
     search : KnnSearch
         Backend used for the gallery-to-query pass. Use the same backend and metric as
         the forward pass, or the two directions will not agree.
+    method : CrossCheckMethod
+        How the gallery-to-query pass agrees with a match.
+    ratio_threshold : float | None
+        Ratio threshold of the gallery-to-query pass under
+        :attr:`CrossCheckMethod.MUTUAL_RATIO_TEST`, in ``(0, 1)``; ``None`` when the
+        forward pass has no ratio test, which leaves the nearest neighbour.
     """
 
     search: KnnSearch
+    method: CrossCheckMethod = CrossCheckMethod.MUTUAL_NEAREST
+    ratio_threshold: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.ratio_threshold is not None and not 0.0 < self.ratio_threshold < 1.0:
+            raise ValueError(
+                f"ratio_threshold must lie strictly between 0 and 1, got {self.ratio_threshold}"
+            )
 
     def filter(
         self,
@@ -88,17 +106,25 @@ class CrossCheckFilter:
         BoolArray
             Mask with shape ``(len(matches),)``.
         """
-        reverse = self.search.search(
-            gallery_descriptors,
-            query_descriptors,
-            SINGLE_NEIGHBOR,
-        )
         nearest_query: Int32Array = np.full(
             int(gallery_descriptors.shape[0]),
             UNMATCHED,
             dtype=np.int32,
         )
-        nearest_query[reverse.query_indices] = reverse.gallery_indices[:, 0]
+        if self.method is CrossCheckMethod.MUTUAL_RATIO_TEST and self.ratio_threshold is not None:
+            distinctive = self.search.search(
+                gallery_descriptors,
+                query_descriptors,
+                MINIMUM_RATIO_TEST_NEIGHBORS,
+            ).apply_ratio_test(self.ratio_threshold)
+            nearest_query[distinctive.query_indices] = distinctive.gallery_indices
+        else:
+            reverse = self.search.search(
+                gallery_descriptors,
+                query_descriptors,
+                SINGLE_NEIGHBOR,
+            )
+            nearest_query[reverse.query_indices] = reverse.gallery_indices[:, 0]
         is_agreed: BoolArray = nearest_query[matches.gallery_indices] == matches.query_indices
         return is_agreed
 
@@ -109,6 +135,9 @@ class CrossCheckFilter:
         Returns
         -------
         str
-            Backend driving the gallery-to-query pass.
+            Backend driving the gallery-to-query pass, the method and its ratio.
         """
-        return f"CrossCheckFilter(search={type(self.search).__name__})"
+        return (
+            f"CrossCheckFilter(search={type(self.search).__name__}, "
+            + f"method={self.method.name}, ratio_threshold={self.ratio_threshold})"
+        )

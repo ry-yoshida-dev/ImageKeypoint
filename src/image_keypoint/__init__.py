@@ -27,6 +27,7 @@ from .detection import (
     OrbScoreType,
     ShiTomasiDetector,
     ShiTomasiParameters,
+    SiftDescriptorNormalization,
     SiftParameters,
     SimpleBlobParameters,
 )
@@ -158,6 +159,7 @@ __all__ = [
     "ShiTomasiDetector",
     "ShiTomasiParameters",
     "SideBySideLayout",
+    "SiftDescriptorNormalization",
     "SiftParameters",
     "SimpleBlobParameters",
     "SparseFlow",

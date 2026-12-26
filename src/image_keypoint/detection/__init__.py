@@ -26,6 +26,7 @@ from .parameters import (
     OrbParameters,
     OrbScoreType,
     ShiTomasiParameters,
+    SiftDescriptorNormalization,
     SiftParameters,
     SimpleBlobParameters,
 )
@@ -60,6 +61,7 @@ __all__ = [
     "OrbScoreType",
     "ShiTomasiDetector",
     "ShiTomasiParameters",
+    "SiftDescriptorNormalization",
     "SiftParameters",
     "SimpleBlobParameters",
 ]

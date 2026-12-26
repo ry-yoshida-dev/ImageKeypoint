@@ -16,6 +16,7 @@ from .orb import OrbParameters
 from .orb_score_type import OrbScoreType
 from .shi_tomasi import ShiTomasiParameters
 from .sift import SiftParameters
+from .sift_descriptor_normalization import SiftDescriptorNormalization
 from .simple_blob import SimpleBlobParameters
 
 __all__ = [
@@ -37,6 +38,7 @@ __all__ = [
     "OrbParameters",
     "OrbScoreType",
     "ShiTomasiParameters",
+    "SiftDescriptorNormalization",
     "SiftParameters",
     "SimpleBlobParameters",
 ]

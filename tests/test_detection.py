@@ -16,6 +16,7 @@ from image_keypoint import (
     ImageArray,
     OrbParameters,
     ShiTomasiParameters,
+    SiftDescriptorNormalization,
     SiftParameters,
     SimpleBlobParameters,
 )
@@ -98,6 +99,39 @@ def test_sift_contrast_threshold_reaches_the_backend(textured_image: ImageArray)
     strict = SiftParameters(contrast_threshold=0.2).build_detector().detect(textured_image)
     loose = SiftParameters(contrast_threshold=0.01).build_detector().detect(textured_image)
     assert len(strict) < len(loose)
+
+
+def test_root_sift_is_the_square_root_of_the_l1_normalized_descriptors(
+    textured_image: ImageArray,
+) -> None:
+    plain = SiftParameters().build_detector().detect(textured_image)
+    root = (
+        SiftParameters(descriptor_normalization=SiftDescriptorNormalization.ROOT)
+        .build_detector()
+        .detect(textured_image)
+    )
+    assert plain.descriptors is not None
+    assert root.descriptors is not None
+    assert len(plain) > 0
+    np.testing.assert_array_equal(root.keypoints.coordinates, plain.keypoints.coordinates)
+    histograms = plain.descriptors.astype(np.float64)
+    expected = np.sqrt(histograms / histograms.sum(axis=1, keepdims=True))
+    assert root.descriptors.dtype == np.float32
+    np.testing.assert_allclose(root.descriptors, expected, rtol=1e-6, atol=1e-7)
+    np.testing.assert_allclose(np.linalg.norm(root.descriptors, axis=1), 1.0, rtol=1e-5)
+
+
+def test_root_sift_keeps_a_descriptor_of_zeros() -> None:
+    descriptors = np.zeros((2, 128), dtype=np.float32)
+    descriptors[1, :4] = [1.0, 1.0, 2.0, 0.0]
+    root = SiftDescriptorNormalization.ROOT.apply(descriptors)
+    np.testing.assert_array_equal(root[0], 0.0)
+    np.testing.assert_allclose(root[1, :4], np.sqrt([0.25, 0.25, 0.5, 0.0]))
+
+
+def test_l2_sift_normalization_keeps_the_descriptors() -> None:
+    descriptors = np.arange(256, dtype=np.float32).reshape(2, 128)
+    assert SiftDescriptorNormalization.L2.apply(descriptors) is descriptors
 
 
 def test_simple_blob_area_filter_reaches_the_backend(textured_image: ImageArray) -> None:

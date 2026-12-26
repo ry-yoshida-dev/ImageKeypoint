@@ -25,6 +25,7 @@ factory. The enumerations cover the OpenCV constants a method accepts.
 | [`harris.py`](./harris.py) | `HarrisParameters` |
 | [`shi_tomasi.py`](./shi_tomasi.py) | `ShiTomasiParameters` |
 | [`orb_score_type.py`](./orb_score_type.py) | `OrbScoreType`, the measure ORB ranks candidates by |
+| [`sift_descriptor_normalization.py`](./sift_descriptor_normalization.py) | `SiftDescriptorNormalization`, OpenCV's descriptors or RootSIFT |
 | [`akaze_descriptor_type.py`](./akaze_descriptor_type.py) | `AkazeDescriptorType`, and the descriptor family each implies |
 | [`diffusivity.py`](./diffusivity.py) | `Diffusivity`, the conductance function KAZE and AKAZE share |
 | [`fast_type.py`](./fast_type.py) | `FastType`, the FAST segment-test neighbourhood |

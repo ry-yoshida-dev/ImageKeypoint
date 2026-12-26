@@ -25,7 +25,9 @@ class Feature2DDetector(Detector[Feature2DParameters]):
     configured. Whether descriptors are computed follows from the method: the detectors
     that carry their own descriptors use ``detectAndCompute``, the corner and blob
     detectors use ``detect``, and BRIEF is attached afterwards when
-    ``Feature2DParameters.is_brief_applied`` is set.
+    ``Feature2DParameters.is_brief_applied`` is set. Descriptors the method computed
+    itself pass through ``Feature2DParameters.transform_descriptors``, such as the
+    RootSIFT normalization of SIFT.
 
     Attributes
     ----------
@@ -110,9 +112,14 @@ class Feature2DDetector(Detector[Feature2DParameters]):
         )
         if is_descriptor_needed:
             keypoints, descriptors = self.backend.detectAndCompute(image=image, mask=mask)
+            block = self._as_descriptor_block(descriptors)
             return Feature2DOutput(
                 keypoints=keypoints,
-                descriptors=self._as_descriptor_block(descriptors),
+                descriptors=(
+                    self.parameters.transform_descriptors(block)
+                    if block is not None and len(block) > 0
+                    else block
+                ),
             )
         return Feature2DOutput(keypoints=self.backend.detect(image, mask), descriptors=None)
 

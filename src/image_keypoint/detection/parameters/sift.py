@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import override
 
+from ...image_processing import ArrayNormalizer
+from ...type_alias import DescriptorArray
 from ..method import DetectionMethod
 from .feature2d import BackendArguments, Feature2DParameters
+from .sift_descriptor_normalization import SiftDescriptorNormalization
 
 UNLIMITED_FEATURES = 0
 
@@ -31,6 +35,8 @@ class SiftParameters(Feature2DParameters):
     sigma : float
         Gaussian sigma applied to the image at octave zero. Lower it for images already
         captured with a soft lens.
+    descriptor_normalization : SiftDescriptorNormalization
+        How the descriptors are normalized: as OpenCV computes them, or as RootSIFT.
     """
 
     method: DetectionMethod = DetectionMethod.SIFT
@@ -39,6 +45,7 @@ class SiftParameters(Feature2DParameters):
     contrast_threshold: float = 0.04
     edge_threshold: float = 10.0
     sigma: float = 1.6
+    descriptor_normalization: SiftDescriptorNormalization = SiftDescriptorNormalization.L2
 
     def __post_init__(self) -> None:
         self._require_method(DetectionMethod.SIFT)
@@ -70,3 +77,20 @@ class SiftParameters(Feature2DParameters):
             "edgeThreshold": self.edge_threshold,
             "sigma": self.sigma,
         }
+
+    @override
+    def transform_descriptors(self, descriptors: DescriptorArray) -> DescriptorArray:
+        """
+        Apply :attr:`descriptor_normalization` to the descriptors SIFT computed.
+
+        Parameters
+        ----------
+        descriptors : DescriptorArray
+            SIFT descriptors, real-valued, with shape ``(K, 128)``.
+
+        Returns
+        -------
+        DescriptorArray
+            The normalized descriptors, ``float32``.
+        """
+        return self.descriptor_normalization.apply(ArrayNormalizer.to_float32(descriptors))

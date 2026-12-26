@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import cv2
 
+from ...type_alias import DescriptorArray
 from ..backend_resolver import Feature2DResolver
 from .detection import DetectionParameters
 
@@ -69,6 +70,26 @@ class Feature2DParameters(DetectionParameters):
         BackendArguments
             Arguments named exactly as the ``cv2`` factory declares them.
         """
+
+    def transform_descriptors(self, descriptors: DescriptorArray) -> DescriptorArray:
+        """
+        Post-process the descriptors the method itself computed.
+
+        BRIEF descriptors are not passed through here. The default keeps the
+        descriptors as OpenCV computed them; a method with a choice of normalization,
+        such as SIFT, applies it.
+
+        Parameters
+        ----------
+        descriptors : DescriptorArray
+            Descriptors with shape ``(K, D)``.
+
+        Returns
+        -------
+        DescriptorArray
+            The descriptors to report.
+        """
+        return descriptors
 
     def create_backend(self) -> cv2.Feature2D:
         """

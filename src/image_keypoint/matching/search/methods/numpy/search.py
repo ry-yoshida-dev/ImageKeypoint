@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float32Array, IndexArray
 
-from ...descriptor import DistanceMetric
-from ...type_alias import DescriptorArray
-from ..knn_match_array import KnnMatchArray
+from .....descriptor import DistanceMetric
+from .....type_alias import DescriptorArray
+from ....knn_match_array import KnnMatchArray
 from .distance_calculator import DistanceCalculator
 from .neighbor_block import NeighborBlock
-
-DEFAULT_BLOCK_SIZE = 2048
+from .parameter import NumpySearchParameters
 
 
 @dataclass(frozen=True)
@@ -19,7 +18,7 @@ class NumpyKnnSearch:
     """
     Exact nearest-descriptor search computed entirely in NumPy.
 
-    The query block is processed in slices so that only ``block_size`` rows of the
+    The query block is processed in slices so that only ``parameters.block_size`` rows of the
     distance matrix exist at a time, which bounds peak memory independently of how many
     query descriptors are matched. The gallery is projected once, before the loop, so
     that the eightfold expansion a Hamming search needs is paid once rather than once
@@ -40,16 +39,12 @@ class NumpyKnnSearch:
     ----------
     metric : DistanceMetric
         Distance function used to compare descriptors.
-    block_size : int
-        Number of query descriptors handled per slice.
+    parameters : NumpySearchParameters
+        Settings of the search.
     """
 
     metric: DistanceMetric
-    block_size: int = DEFAULT_BLOCK_SIZE
-
-    def __post_init__(self) -> None:
-        if self.block_size < 1:
-            raise ValueError(f"block_size must be at least 1, got {self.block_size}")
+    parameters: NumpySearchParameters = field(default_factory=lambda: NumpySearchParameters())
 
     def search(
         self,
@@ -93,8 +88,8 @@ class NumpyKnnSearch:
         gallery = calculator.project(gallery_descriptors)
         gallery_indices = np.empty((query_count, neighbor_count), dtype=np.int32)
         distances = np.empty((query_count, neighbor_count), dtype=np.float32)
-        for start in range(0, query_count, self.block_size):
-            stop = min(start + self.block_size, query_count)
+        for start in range(0, query_count, self.parameters.block_size):
+            stop = min(start + self.parameters.block_size, query_count)
             block = self._take_nearest(
                 calculator.compute_against(query_descriptors[start:stop], gallery),
                 neighbor_count,

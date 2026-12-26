@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from array_type import Float32Array
+from parameter_validator import ParameterValidator
 
 from .estimation import GeometricEstimation
 from .estimator import RobustEstimator
@@ -39,10 +40,13 @@ class OutlierFilter:
     max_iterations: int = 2000
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(GeometricModel, model=self.model)
+        ParameterValidator.require_instances(RobustEstimator, estimator=self.estimator)
+        ParameterValidator.require_finite_numbers(threshold=self.threshold)
+        ParameterValidator.require_open_unit_interval(confidence=self.confidence)
+        ParameterValidator.require_integers(max_iterations=self.max_iterations)
         if self.threshold <= 0.0:
             raise ValueError(f"threshold must be positive, got {self.threshold}")
-        if not 0.0 < self.confidence < 1.0:
-            raise ValueError(f"confidence must lie strictly between 0 and 1, got {self.confidence}")
         if self.max_iterations < 1:
             raise ValueError(f"max_iterations must be at least 1, got {self.max_iterations}")
 

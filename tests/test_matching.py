@@ -17,10 +17,12 @@ from image_keypoint import (
     KeypointMatcher,
     KnnMatchArray,
     MatchArray,
-    MatchBackend,
     MatchingParameters,
     NumpyKnnSearch,
+    NumpySearchParameters,
     OrbParameters,
+    SearchMethod,
+    SearchMethodConfig,
     SiftParameters,
 )
 
@@ -88,7 +90,9 @@ def test_exact_backends_agree(
 ) -> None:
     query, gallery = float_descriptors
     opencv_result = BruteForceKnnSearch(metric=DistanceMetric.L2).search(query, gallery, 2)
-    numpy_result = NumpyKnnSearch(metric=DistanceMetric.L2, block_size=16).search(query, gallery, 2)
+    numpy_result = NumpyKnnSearch(
+        metric=DistanceMetric.L2, parameters=NumpySearchParameters(block_size=16)
+    ).search(query, gallery, 2)
     assert np.array_equal(opencv_result.gallery_indices, numpy_result.gallery_indices)
     assert np.allclose(opencv_result.distances, numpy_result.distances, rtol=1e-4)
 
@@ -105,8 +109,12 @@ def test_block_size_does_not_change_the_result(
     float_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     query, gallery = float_descriptors
-    single = NumpyKnnSearch(metric=DistanceMetric.L2, block_size=1).search(query, gallery, 2)
-    whole = NumpyKnnSearch(metric=DistanceMetric.L2, block_size=1024).search(query, gallery, 2)
+    single = NumpyKnnSearch(
+        metric=DistanceMetric.L2, parameters=NumpySearchParameters(block_size=1)
+    ).search(query, gallery, 2)
+    whole = NumpyKnnSearch(
+        metric=DistanceMetric.L2, parameters=NumpySearchParameters(block_size=1024)
+    ).search(query, gallery, 2)
     assert np.array_equal(single.gallery_indices, whole.gallery_indices)
 
 
@@ -355,9 +363,9 @@ def test_matcher_accepts_a_side_that_detected_nothing(
     assert (len(pair.query), len(pair.gallery)) == (len(query), len(gallery))
 
 
-@pytest.mark.parametrize("backend", list(MatchBackend), ids=lambda b: b.value)
+@pytest.mark.parametrize("method", list(SearchMethod), ids=lambda method: method.value)
 def test_matching_recovers_the_true_homography(
-    backend: MatchBackend,
+    method: SearchMethod,
     textured_image: ImageArray,
     warped_image: ImageArray,
     true_homography: np.ndarray,
@@ -366,7 +374,7 @@ def test_matching_recovers_the_true_homography(
     matcher = KeypointMatcher(
         parameters=MatchingParameters(
             descriptor_kind=DescriptorKind.FLOAT,
-            backend=backend,
+            search=SearchMethodConfig(method),
         )
     )
     pair = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
@@ -474,10 +482,12 @@ def test_gallery_projection_is_reused_across_blocks(
     binary_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     query, gallery = binary_descriptors
-    blocked = NumpyKnnSearch(metric=DistanceMetric.HAMMING, block_size=7).search(query, gallery, 2)
-    whole = NumpyKnnSearch(metric=DistanceMetric.HAMMING, block_size=10_000).search(
-        query, gallery, 2
-    )
+    blocked = NumpyKnnSearch(
+        metric=DistanceMetric.HAMMING, parameters=NumpySearchParameters(block_size=7)
+    ).search(query, gallery, 2)
+    whole = NumpyKnnSearch(
+        metric=DistanceMetric.HAMMING, parameters=NumpySearchParameters(block_size=10_000)
+    ).search(query, gallery, 2)
     assert np.array_equal(blocked.gallery_indices, whole.gallery_indices)
     assert np.array_equal(blocked.distances, whole.distances)
 

@@ -5,12 +5,12 @@ from dataclasses import dataclass, field
 from ..descriptor import DescriptorKind
 from ..detection import DetectionResult
 from ..type_alias import DescriptorArray
-from .backends import KnnSearch
 from .cross_check import CrossCheckFilter
 from .knn_match_array import KnnMatchArray
 from .match_array import MatchArray
 from .matched_pair import MatchedPair
 from .parameter import MatchingParameters
+from .search import KnnSearch
 
 
 @dataclass(repr=False, eq=False)
@@ -222,7 +222,7 @@ class KeypointMatcher:
             if is_enabled
         ]
         return (
-            f"KeypointMatcher(backend={self.parameters.backend.value}, "
+            f"KeypointMatcher(search={self.parameters.search.method.value}, "
             f"metric={self.parameters.distance_metric.value}, "
             f"filters={'+'.join(filters) if filters else 'none'})"
         )

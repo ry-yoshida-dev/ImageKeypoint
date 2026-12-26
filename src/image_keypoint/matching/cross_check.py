@@ -4,12 +4,13 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import BoolArray, Int32Array
+from parameter_validator import ParameterValidator
 
 from ..type_alias import DescriptorArray
-from .backends import KnnSearch
 from .cross_check_method import CrossCheckMethod
 from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS, SINGLE_NEIGHBOR
 from .match_array import MatchArray
+from .search import KnnSearch
 
 UNMATCHED = -1
 
@@ -51,10 +52,9 @@ class CrossCheckFilter:
     ratio_threshold: float | None = None
 
     def __post_init__(self) -> None:
-        if self.ratio_threshold is not None and not 0.0 < self.ratio_threshold < 1.0:
-            raise ValueError(
-                f"ratio_threshold must lie strictly between 0 and 1, got {self.ratio_threshold}"
-            )
+        ParameterValidator.require_instances(CrossCheckMethod, method=self.method)
+        if self.ratio_threshold is not None:
+            ParameterValidator.require_open_unit_interval(ratio_threshold=self.ratio_threshold)
 
     def filter(
         self,

@@ -18,20 +18,24 @@ index arrays throughout, so every filter is an array expression.
 | [`matched_pair.py`](./matched_pair.py) | `MatchedPair`, two detection results plus the matches between them |
 | [`cross_check.py`](./cross_check.py) | `CrossCheckFilter`, agreement between the two directions |
 | [`cross_check_method.py`](./cross_check_method.py) | `CrossCheckMethod`, whether the reverse pass agrees as the nearest neighbour or also by the ratio test |
-| [`backend.py`](./backend.py) | `MatchBackend`, the three search strategies |
-| [`flann_parameter.py`](./flann_parameter.py) | `FlannParameters`, index and search settings for FLANN |
-| [`backends/`](./backends/README.md) | The nearest-descriptor search implementations |
+| [`search/`](./search/README.md) | Nearest-descriptor search methods and their parameters |
 | [`geometry/`](./geometry/README.md) | Robust geometric verification |
 
 ## Examples
 
 ```python
-from image_keypoint import DescriptorKind, KeypointMatcher, MatchBackend, MatchingParameters
+from image_keypoint import (
+    DescriptorKind,
+    KeypointMatcher,
+    MatchingParameters,
+    SearchMethod,
+    SearchMethodConfig,
+)
 
 matcher = KeypointMatcher(
     parameters=MatchingParameters(
         descriptor_kind=DescriptorKind.FLOAT,
-        backend=MatchBackend.FLANN,
+        search=SearchMethodConfig(SearchMethod.FLANN, {"checks": 100}),
         is_ratio_test_enabled=True,
         ratio_threshold=0.75,
         is_cross_check_enabled=True,

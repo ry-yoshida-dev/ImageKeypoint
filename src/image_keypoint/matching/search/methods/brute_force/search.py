@@ -4,11 +4,11 @@ from dataclasses import dataclass
 
 import cv2
 
-from ...descriptor import DistanceMetric
-from ...type_alias import DescriptorArray
-from ..knn_match_array import KnnMatchArray
-from .descriptor_converter import DescriptorConverter
-from .match_converter import Cv2MatchConverter
+from .....descriptor import DistanceMetric
+from .....type_alias import DescriptorArray
+from ....knn_match_array import KnnMatchArray
+from ...descriptor_converter import DescriptorConverter
+from ...match_converter import MatchConverter
 
 
 @dataclass(frozen=True)
@@ -73,4 +73,4 @@ class BruteForceKnnSearch:
             DescriptorConverter.to_metric_dtype(gallery_descriptors, self.metric),
             k=neighbor_count,
         )
-        return Cv2MatchConverter.to_knn_match_array(neighbor_groups, neighbor_count)
+        return MatchConverter.to_knn_match_array(neighbor_groups, neighbor_count)

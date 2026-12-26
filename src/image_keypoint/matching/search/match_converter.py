@@ -8,7 +8,7 @@ import numpy as np
 from ..knn_match_array import KnnMatchArray
 
 
-class Cv2MatchConverter:
+class MatchConverter:
     """
     One-shot conversion of OpenCV match objects into columns.
 

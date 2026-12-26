@@ -2,18 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ..descriptor import DescriptorKind, DistanceMetric
-from .backend import MatchBackend
-from .backends import (
-    DEFAULT_BLOCK_SIZE,
-    BruteForceKnnSearch,
-    FlannKnnSearch,
-    KnnSearch,
-    NumpyKnnSearch,
-)
 from .cross_check_method import CrossCheckMethod
-from .flann_parameter import FlannParameters
 from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS, SINGLE_NEIGHBOR
+from .search import KnnSearch, SearchMethodConfig
 
 
 @dataclass(frozen=True)
@@ -30,8 +24,8 @@ class MatchingParameters:
     ----------
     descriptor_kind : DescriptorKind
         Family of the descriptors being matched. Must be matchable.
-    backend : MatchBackend
-        Search strategy.
+    search : SearchMethodConfig
+        Nearest-neighbour search method and its parameters.
     neighbor_count : int
         Number of nearest neighbours retrieved per query descriptor. The ratio test
         needs at least two. This is what :meth:`KeypointMatcher.search_neighbors`
@@ -51,24 +45,31 @@ class MatchingParameters:
         enabled: as the nearest neighbour, or also by the ratio test.
     max_distance : float | None
         Optional upper bound on descriptor distance, applied last.
-    block_size : int
-        Query descriptors handled per slice by the NumPy backend.
-    flann_parameters : FlannParameters
-        Index and search settings for the FLANN backend.
     """
 
     descriptor_kind: DescriptorKind
-    backend: MatchBackend = MatchBackend.BRUTE_FORCE
+    search: SearchMethodConfig = field(default_factory=lambda: SearchMethodConfig())
     neighbor_count: int = 2
     is_ratio_test_enabled: bool = True
     ratio_threshold: float = 0.75
     is_cross_check_enabled: bool = False
     cross_check_method: CrossCheckMethod = CrossCheckMethod.MUTUAL_NEAREST
     max_distance: float | None = None
-    block_size: int = DEFAULT_BLOCK_SIZE
-    flann_parameters: FlannParameters = field(default_factory=FlannParameters)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(DescriptorKind, descriptor_kind=self.descriptor_kind)
+        ParameterValidator.require_instances(SearchMethodConfig, search=self.search)
+        ParameterValidator.require_integers(neighbor_count=self.neighbor_count)
+        ParameterValidator.require_booleans(
+            is_ratio_test_enabled=self.is_ratio_test_enabled,
+            is_cross_check_enabled=self.is_cross_check_enabled,
+        )
+        ParameterValidator.require_open_unit_interval(ratio_threshold=self.ratio_threshold)
+        ParameterValidator.require_instances(
+            CrossCheckMethod, cross_check_method=self.cross_check_method
+        )
+        if self.max_distance is not None:
+            ParameterValidator.require_real_numbers(max_distance=self.max_distance)
         if not self.descriptor_kind.is_matchable:
             raise ValueError(
                 f"{self.descriptor_kind.value} descriptors cannot be matched; the "
@@ -82,14 +83,8 @@ class MatchingParameters:
                 f"neighbor_count >= {MINIMUM_RATIO_TEST_NEIGHBORS}, got "
                 f"{self.neighbor_count}"
             )
-        if not 0.0 < self.ratio_threshold < 1.0:
-            raise ValueError(
-                f"ratio_threshold must lie strictly between 0 and 1, got {self.ratio_threshold}"
-            )
         if self.max_distance is not None and self.max_distance <= 0.0:
             raise ValueError(f"max_distance must be positive when set, got {self.max_distance}")
-        if self.block_size < 1:
-            raise ValueError(f"block_size must be at least 1, got {self.block_size}")
 
     @property
     def required_neighbor_count(self) -> int:
@@ -131,20 +126,4 @@ class MatchingParameters:
         KnnSearch
             Search object for the selected backend.
         """
-        match self.backend:
-            case MatchBackend.BRUTE_FORCE:
-                return BruteForceKnnSearch(metric=self.distance_metric)
-            case MatchBackend.NUMPY:
-                return NumpyKnnSearch(
-                    metric=self.distance_metric,
-                    block_size=self.block_size,
-                )
-            case MatchBackend.FLANN:
-                return FlannKnnSearch(
-                    metric=self.distance_metric,
-                    trees=self.flann_parameters.trees,
-                    checks=self.flann_parameters.checks,
-                    table_count=self.flann_parameters.table_count,
-                    key_size=self.flann_parameters.key_size,
-                    multi_probe_level=self.flann_parameters.multi_probe_level,
-                )
+        return self.search.build_search(self.distance_metric)

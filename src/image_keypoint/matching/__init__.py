@@ -1,18 +1,5 @@
-from .backend import MatchBackend
-from .backends import (
-    DEFAULT_BLOCK_SIZE,
-    BruteForceKnnSearch,
-    DescriptorConverter,
-    DistanceCalculator,
-    FlannKnnSearch,
-    GalleryProjection,
-    KnnSearch,
-    NeighborBlock,
-    NumpyKnnSearch,
-)
 from .cross_check import CrossCheckFilter
 from .cross_check_method import CrossCheckMethod
-from .flann_parameter import FlannParameters
 from .geometry import (
     GeometricEstimation,
     GeometricModel,
@@ -24,17 +11,35 @@ from .match_array import MatchArray
 from .matched_pair import MatchedPair
 from .matcher import KeypointMatcher
 from .parameter import MatchingParameters
+from .search import (
+    DEFAULT_BLOCK_SIZE,
+    BruteForceKnnSearch,
+    BruteForceSearchParameters,
+    DescriptorConverter,
+    DistanceCalculator,
+    FlannKnnSearch,
+    FlannSearchParameters,
+    GalleryProjection,
+    KnnSearch,
+    NeighborBlock,
+    NumpyKnnSearch,
+    NumpySearchParameters,
+    SearchMethod,
+    SearchMethodConfig,
+    SearchParameters,
+)
 
 __all__ = [
     "DEFAULT_BLOCK_SIZE",
     "MINIMUM_RATIO_TEST_NEIGHBORS",
     "BruteForceKnnSearch",
+    "BruteForceSearchParameters",
     "CrossCheckFilter",
     "CrossCheckMethod",
     "DescriptorConverter",
     "DistanceCalculator",
     "FlannKnnSearch",
-    "FlannParameters",
+    "FlannSearchParameters",
     "GalleryProjection",
     "GeometricEstimation",
     "GeometricModel",
@@ -42,11 +47,14 @@ __all__ = [
     "KnnMatchArray",
     "KnnSearch",
     "MatchArray",
-    "MatchBackend",
     "MatchedPair",
     "MatchingParameters",
     "NeighborBlock",
     "NumpyKnnSearch",
+    "NumpySearchParameters",
     "OutlierFilter",
     "RobustEstimator",
+    "SearchMethod",
+    "SearchMethodConfig",
+    "SearchParameters",
 ]

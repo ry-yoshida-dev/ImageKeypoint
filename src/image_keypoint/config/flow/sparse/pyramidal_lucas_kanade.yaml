@@ -1,0 +1,19 @@
+scale_factor: 1.0
+interpolation: linear
+algorithm: pyramidal_lucas_kanade
+window_size: 21
+level_count: 3
+max_iteration_count: 30
+epsilon: 0.01
+min_eigen_threshold: 0.0001
+detection:
+  method: ShiTomasi
+  parameters:
+    scale_factor: 1.0
+    interpolation: linear
+    max_keypoints: null
+    block_size: 3
+    aperture_size: 3
+    response_threshold: 0.01
+    is_non_max_suppressed: true
+    non_max_window_size: 3

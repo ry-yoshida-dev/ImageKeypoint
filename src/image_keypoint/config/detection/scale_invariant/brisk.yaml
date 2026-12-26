@@ -1,0 +1,11 @@
+method: BRISK
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  is_brief_applied: false
+  brief_descriptor_bytes: 32
+  is_brief_oriented: false
+  threshold: 30
+  octave_count: 3
+  pattern_scale: 1.0

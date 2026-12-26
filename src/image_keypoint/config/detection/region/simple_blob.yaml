@@ -1,0 +1,27 @@
+method: SimpleBlob
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  is_brief_applied: false
+  brief_descriptor_bytes: 32
+  is_brief_oriented: false
+  min_threshold: 50.0
+  max_threshold: 220.0
+  threshold_step: 10.0
+  min_repeatability: 2
+  min_distance_between_blobs: 10.0
+  is_area_filtered: true
+  min_area: 25.0
+  max_area: 5000.0
+  is_circularity_filtered: false
+  min_circularity: 0.8
+  max_circularity: 1.0
+  is_convexity_filtered: false
+  min_convexity: 0.95
+  max_convexity: 1.0
+  is_inertia_filtered: false
+  min_inertia_ratio: 0.1
+  max_inertia_ratio: 1.0
+  is_color_filtered: false
+  blob_color: 0

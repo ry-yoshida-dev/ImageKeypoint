@@ -1,0 +1,14 @@
+method: SIFT
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  is_brief_applied: false
+  brief_descriptor_bytes: 32
+  is_brief_oriented: false
+  feature_count: null
+  octave_layer_count: 3
+  contrast_threshold: 0.04
+  edge_threshold: 10.0
+  sigma: 1.6
+  descriptor_normalization: l2

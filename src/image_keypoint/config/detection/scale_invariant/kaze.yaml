@@ -1,0 +1,14 @@
+method: KAZE
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  is_brief_applied: false
+  brief_descriptor_bytes: 32
+  is_brief_oriented: false
+  is_extended: false
+  is_upright: false
+  threshold: 0.001
+  octave_count: 4
+  octave_layer_count: 4
+  diffusivity: pm_g2

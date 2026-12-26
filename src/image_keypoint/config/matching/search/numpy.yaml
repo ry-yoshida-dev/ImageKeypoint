@@ -1,0 +1,3 @@
+method: numpy
+parameters:
+  block_size: 2048

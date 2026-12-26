@@ -1,0 +1,10 @@
+descriptor_kind: binary
+search:
+  method: brute_force
+  parameters: {}
+neighbor_count: 2
+is_ratio_test_enabled: true
+ratio_threshold: 0.75
+is_cross_check_enabled: false
+cross_check_method: mutual_nearest
+max_distance: null

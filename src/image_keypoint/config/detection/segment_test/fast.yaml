@@ -1,0 +1,11 @@
+method: FAST
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  is_brief_applied: false
+  brief_descriptor_bytes: 32
+  is_brief_oriented: false
+  threshold: 10
+  is_non_max_suppressed: true
+  detector_type: '9_16'

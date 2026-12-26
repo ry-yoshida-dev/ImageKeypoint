@@ -1,0 +1,13 @@
+layout: horizontal
+line_color:
+  red: 0
+  green: 200
+  blue: 0
+point_color:
+  red: 255
+  green: 0
+  blue: 0
+thickness: 1
+point_radius: 3
+is_point_drawn: true
+max_matches: null

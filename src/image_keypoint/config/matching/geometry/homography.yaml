@@ -1,0 +1,5 @@
+model: homography
+estimator: magsac
+threshold: 3.0
+confidence: 0.99
+max_iterations: 2000

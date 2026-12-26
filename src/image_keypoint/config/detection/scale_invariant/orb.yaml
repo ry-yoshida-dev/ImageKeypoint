@@ -1,0 +1,17 @@
+method: ORB
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  is_brief_applied: false
+  brief_descriptor_bytes: 32
+  is_brief_oriented: false
+  feature_count: 500
+  scale_factor_per_level: 1.2
+  level_count: 8
+  edge_threshold: 31
+  first_level: 0
+  point_pair_count: 2
+  score_type: harris
+  patch_size: 31
+  fast_threshold: 20

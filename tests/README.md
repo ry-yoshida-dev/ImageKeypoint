@@ -15,7 +15,8 @@ matching and flow.
 | [`test_detection.py`](./test_detection.py) | Every detection method, settings reaching the backend, masking, scaling and validation |
 | [`test_matching.py`](./test_matching.py) | Distance exactness, backend agreement, filters against OpenCV, and geometric recovery |
 | [`test_flow.py`](./test_flow.py) | Dense and sparse flow against the known translation |
-| [`test_visualization.py`](./test_visualization.py) | Canvas shapes and that the drawers mark the image |
+| [`test_visualization.py`](./test_visualization.py) | Canvas shapes, that the drawers mark the image, and colours |
+| [`test_config_presets.py`](./test_config_presets.py) | Every YAML preset builds, holds every parameter and equals the defaults |
 
 ## Examples
 

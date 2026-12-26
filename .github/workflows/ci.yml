@@ -37,6 +37,7 @@ jobs:
           "numpy==2.2.*"
           "opencv-contrib-python==4.10.*"
           pytest
+          dictconfig-handler
           --editable .
       - run: .venv/bin/python -m pytest
   install:

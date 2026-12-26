@@ -1,0 +1,9 @@
+scale_factor: 1.0
+interpolation: linear
+pyramid_scale: 0.5
+level_count: 3
+window_size: 15
+iteration_count: 3
+polynomial_size: 5
+polynomial_sigma: 1.2
+is_gaussian_window_used: false

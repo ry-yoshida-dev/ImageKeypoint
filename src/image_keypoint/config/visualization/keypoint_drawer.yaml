@@ -1,0 +1,8 @@
+color:
+  red: 0
+  green: 255
+  blue: 0
+thickness: 1
+fallback_radius: 3
+is_size_drawn: true
+is_angle_drawn: true

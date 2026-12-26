@@ -1,0 +1,12 @@
+track_color:
+  red: 0
+  green: 220
+  blue: 0
+lost_color:
+  red: 220
+  green: 0
+  blue: 0
+thickness: 1
+arrow_tip_ratio: 0.3
+is_lost_drawn: true
+magnification: 1.0

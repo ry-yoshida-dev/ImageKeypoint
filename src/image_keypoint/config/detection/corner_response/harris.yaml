@@ -1,0 +1,11 @@
+method: Harris
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  block_size: 3
+  aperture_size: 3
+  response_threshold: 0.01
+  is_non_max_suppressed: true
+  non_max_window_size: 3
+  free_parameter: 0.04

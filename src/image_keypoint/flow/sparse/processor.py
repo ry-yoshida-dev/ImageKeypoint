@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from array_type import Float32Array
 
-from ...detection import KeypointDetection, ShiTomasiParameters
+from ...detection import KeypointDetection
 from ...image_processing import ArrayNormalizer, GrayscaleConverter
 from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
@@ -23,7 +23,7 @@ class SparseFlow(FlowProcessor[SparseFlowParameters]):
     """
     Sparse keypoint tracking between two frames.
 
-    Keypoints to track come from ``detector`` by default, but :meth:`run` also accepts
+    Keypoints to track come from the seed detector by default, but :meth:`run` also accepts
     them directly, so a caller can track their own points, reuse the previous frame's
     tracked positions, or seed from any detector in this package. The mask constrains
     detection only and is ignored when keypoints are supplied.
@@ -32,15 +32,19 @@ class SparseFlow(FlowProcessor[SparseFlowParameters]):
     ----------
     parameters : SparseFlowParameters
         Configuration of the tracker.
-    detector : KeypointDetection
-        Detector used to seed keypoints when none are supplied. Defaults to Shi-Tomasi,
-        the usual companion of Lucas-Kanade tracking.
+    detector : KeypointDetection | None
+        Detector used to seed keypoints when none are supplied, such as a caller's own
+        implementation. ``None`` builds the one ``parameters.detection`` names.
     """
 
     parameters: SparseFlowParameters
-    detector: KeypointDetection = field(
-        default_factory=lambda: ShiTomasiParameters().build_detector()
-    )
+    detector: KeypointDetection | None = None
+    _seed_detector: KeypointDetection = field(init=False)
+
+    def __post_init__(self) -> None:
+        self._seed_detector = (
+            self.parameters.detection.build_detector() if self.detector is None else self.detector
+        )
 
     def run(
         self,
@@ -127,7 +131,7 @@ class SparseFlow(FlowProcessor[SparseFlowParameters]):
             If supplied keypoints do not have shape ``(N, 2)``.
         """
         if source_coordinates is None:
-            return self.detector.detect(source_image, mask).keypoints.coordinates
+            return self._seed_detector.detect(source_image, mask).keypoints.coordinates
         block = np.ascontiguousarray(source_coordinates, dtype=np.float32)
         if block.size == 0:
             return block.reshape(0, 2)

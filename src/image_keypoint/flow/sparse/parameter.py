@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cv2
+from parameter_validator import ParameterValidator
 
+from ...detection import DetectionMethod, DetectionMethodConfig
 from ..parameter import FlowParameters
 from .algorithm import SparseFlowAlgorithm
 
@@ -27,7 +29,10 @@ class SparseFlowParameters(FlowParameters):
         Displacement change below which refinement stops.
     min_eigen_threshold : float
         Smallest acceptable eigenvalue of the spatial gradient matrix. Keypoints below
-        it are reported as untracked. Used by Lucas-Kanade only.
+        it are reported as untracked. Used by Lucas-Kanade, which also seeds RLOF.
+    detection : DetectionMethodConfig
+        Detector that seeds the keypoints to track when none are supplied. Defaults to
+        Shi-Tomasi, the usual companion of Lucas-Kanade tracking.
     """
 
     algorithm: SparseFlowAlgorithm = SparseFlowAlgorithm.PYRAMIDAL_LUCAS_KANADE
@@ -36,9 +41,23 @@ class SparseFlowParameters(FlowParameters):
     max_iteration_count: int = 30
     epsilon: float = 0.01
     min_eigen_threshold: float = 1e-4
+    detection: DetectionMethodConfig = field(
+        default_factory=lambda: DetectionMethodConfig(DetectionMethod.SHI_TOMASI)
+    )
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        ParameterValidator.require_instances(SparseFlowAlgorithm, algorithm=self.algorithm)
+        ParameterValidator.require_integers(
+            window_size=self.window_size,
+            level_count=self.level_count,
+            max_iteration_count=self.max_iteration_count,
+        )
+        ParameterValidator.require_finite_numbers(
+            epsilon=self.epsilon,
+            min_eigen_threshold=self.min_eigen_threshold,
+        )
+        ParameterValidator.require_instances(DetectionMethodConfig, detection=self.detection)
         if self.window_size < 1:
             raise ValueError(f"window_size must be at least 1, got {self.window_size}")
         if self.level_count < 1:

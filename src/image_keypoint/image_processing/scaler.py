@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from array_type import UInt8Array
+from parameter_validator import ParameterValidator
 
 from ..type_alias import ImageArray, MaskArray
 from .interpolation import Interpolation
@@ -34,6 +35,8 @@ class ImageScaler:
     interpolation: Interpolation = Interpolation.LINEAR
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_finite_numbers(scale_factor=self.scale_factor)
+        ParameterValidator.require_instances(Interpolation, interpolation=self.interpolation)
         if self.scale_factor <= 0.0:
             raise ValueError(f"scale_factor must be positive, got {self.scale_factor}")
 

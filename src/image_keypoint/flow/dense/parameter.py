@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ..parameter import FlowParameters
 
 
@@ -40,10 +42,15 @@ class FarnebackParameters(FlowParameters):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        if not 0.0 < self.pyramid_scale < 1.0:
-            raise ValueError(
-                f"pyramid_scale must lie strictly between 0 and 1, got {self.pyramid_scale}"
-            )
+        ParameterValidator.require_open_unit_interval(pyramid_scale=self.pyramid_scale)
+        ParameterValidator.require_integers(
+            level_count=self.level_count,
+            window_size=self.window_size,
+            iteration_count=self.iteration_count,
+            polynomial_size=self.polynomial_size,
+        )
+        ParameterValidator.require_finite_numbers(polynomial_sigma=self.polynomial_sigma)
+        ParameterValidator.require_booleans(is_gaussian_window_used=self.is_gaussian_window_used)
         if self.level_count < 1:
             raise ValueError(f"level_count must be at least 1, got {self.level_count}")
         if self.window_size < 1:

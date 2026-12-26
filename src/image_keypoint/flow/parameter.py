@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ..image_processing import ImageScaler, Interpolation
 
 
@@ -25,6 +27,8 @@ class FlowParameters:
     interpolation: Interpolation = Interpolation.LINEAR
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_finite_numbers(scale_factor=self.scale_factor)
+        ParameterValidator.require_instances(Interpolation, interpolation=self.interpolation)
         if self.scale_factor <= 0.0:
             raise ValueError(f"scale_factor must be positive, got {self.scale_factor}")
 

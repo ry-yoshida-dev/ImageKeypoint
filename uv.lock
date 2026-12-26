@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T12:11:37.991451Z"
+exclude-newer = "2026-12-19T14:27:37.54385Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -120,7 +120,7 @@ dependencies = [
     { name = "opencv-contrib-python" },
 ]
 
-[package.optional-dependencies]
+[package.dev-dependencies]
 dev = [
     { name = "basedpyright" },
     { name = "mypy" },
@@ -131,14 +131,17 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "array-type", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "basedpyright", marker = "extra == 'dev'", specifier = ">=1.40.2" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.8" },
     { name = "numpy", specifier = ">=2.2" },
-    { name = "opencv-contrib-python", specifier = ">=4.8" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
+    { name = "opencv-contrib-python", specifier = ">=4.10" },
 ]
-provides-extras = ["dev"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "basedpyright", specifier = ">=1.40.2" },
+    { name = "mypy", specifier = ">=1.8" },
+    { name = "pytest", specifier = ">=7.0" },
+    { name = "ruff", specifier = ">=0.5" },
+]
 
 [[package]]
 name = "iniconfig"

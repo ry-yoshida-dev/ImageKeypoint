@@ -236,7 +236,7 @@ class KeypointArray:
     @property
     def count(self) -> int:
         """
-        Number of keypoints.
+        Return the number of keypoints.
 
         Returns
         -------
@@ -295,7 +295,7 @@ class KeypointArray:
 
     def __len__(self) -> int:
         """
-        Number of keypoints.
+        Return the number of keypoints.
 
         Returns
         -------

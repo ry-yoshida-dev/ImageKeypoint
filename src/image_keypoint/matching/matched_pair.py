@@ -191,7 +191,7 @@ class MatchedPair:
 
     def __len__(self) -> int:
         """
-        Number of matches.
+        Return the number of matches.
 
         Returns
         -------

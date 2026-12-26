@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,25 +10,18 @@ authors = [
 ]
 description = "NumPy-native keypoint detection, matching and optical flow on an OpenCV backend."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 classifiers = [
   "Programming Language :: Python :: 3",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Topic :: Scientific/Engineering :: Image Processing",
 ]
 dependencies = [
   "numpy>=2.2",
-  "opencv-contrib-python>=4.8",
+  "opencv-contrib-python>=4.10",
   "array-type>=0.1.0",
-]
-
-[project.optional-dependencies]
-dev = [
-  "pytest>=7.0",
-  "mypy>=1.8",
-  "ruff>=0.5",
-  "basedpyright>=1.40.2",
 ]
 
 [project.urls]
@@ -45,9 +38,28 @@ image_keypoint = ["py.typed"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 
+[dependency-groups]
+dev = [
+  "basedpyright>=1.40.2",
+  "mypy>=1.8",
+  "pytest>=7.0",
+  "ruff>=0.5",
+]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "D", "ANN", "ISC001", "ISC002", "PGH003"]
+# Only public classes, methods and functions need docstrings, and multi-line ones are the local style.
+ignore = ["D100", "D104", "D105", "D107", "D200"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]
 
 [tool.mypy]
 python_version = "3.12"

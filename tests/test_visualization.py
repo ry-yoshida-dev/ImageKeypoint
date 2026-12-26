@@ -41,7 +41,7 @@ def test_keypoint_drawer_handles_an_empty_array(textured_image: ImageArray) -> N
     assert canvas.shape == (*textured_image.shape[:2], CHANNEL_COUNT)
 
 
-@pytest.mark.parametrize("layout", list(SideBySideLayout), ids=lambda l: l.value)
+@pytest.mark.parametrize("layout", list(SideBySideLayout), ids=lambda layout: layout.value)
 def test_match_drawer_composes_both_images(
     layout: SideBySideLayout,
     textured_image: ImageArray,

@@ -8,8 +8,9 @@ from ..knn_match_array import KnnMatchArray
 
 class KnnSearch(Protocol):
     """
-    Anything that finds the nearest gallery descriptors for a block of query
-    descriptors and reports them as arrays.
+    Anything that finds the nearest gallery descriptors of query descriptors.
+
+    Results are reported as index and distance arrays.
     """
 
     def search(

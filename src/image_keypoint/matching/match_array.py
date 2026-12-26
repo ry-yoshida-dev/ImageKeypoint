@@ -71,7 +71,7 @@ class MatchArray:
     @property
     def count(self) -> int:
         """
-        Number of matches.
+        Return the number of matches.
 
         Returns
         -------
@@ -108,7 +108,7 @@ class MatchArray:
 
     def __len__(self) -> int:
         """
-        Number of matches.
+        Return the number of matches.
 
         Returns
         -------

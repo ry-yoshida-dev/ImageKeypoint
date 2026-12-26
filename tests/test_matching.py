@@ -51,7 +51,10 @@ def test_hamming_distances_are_exact(
     computed = DistanceCalculator(metric=DistanceMetric.HAMMING).compute(query, gallery)
     expected = np.array(
         [
-            [sum((int(a) ^ int(b)).bit_count() for a, b in zip(row, column)) for column in gallery]
+            [
+                sum((int(a) ^ int(b)).bit_count() for a, b in zip(row, column, strict=True))
+                for column in gallery
+            ]
             for row in query
         ],
         dtype=np.float32,
@@ -169,7 +172,7 @@ def test_cross_check_agrees_with_opencv(
     )
     ours = matcher.match_descriptors(query, gallery)
     expected = cv2.BFMatcher(cv2.NORM_L2, crossCheck=True).match(query, gallery)
-    assert set(zip(ours.query_indices.tolist(), ours.gallery_indices.tolist())) == {
+    assert set(zip(ours.query_indices.tolist(), ours.gallery_indices.tolist(), strict=True)) == {
         (match.queryIdx, match.trainIdx) for match in expected
     }
 
@@ -191,8 +194,8 @@ def test_cross_check_consults_the_gallery_direction(
             is_cross_check_enabled=True,
         )
     ).match_descriptors(query, gallery)
-    kept = set(zip(checked.query_indices.tolist(), checked.gallery_indices.tolist()))
-    every = set(zip(plain.query_indices.tolist(), plain.gallery_indices.tolist()))
+    kept = set(zip(checked.query_indices.tolist(), checked.gallery_indices.tolist(), strict=True))
+    every = set(zip(plain.query_indices.tolist(), plain.gallery_indices.tolist(), strict=True))
     assert kept < every
 
 
@@ -230,7 +233,10 @@ def test_mutual_ratio_test_rejects_a_match_ambiguous_from_the_gallery(
         )
     )
     matches = matcher.match_descriptors(query, gallery)
-    assert set(zip(matches.query_indices.tolist(), matches.gallery_indices.tolist())) == expected
+    assert (
+        set(zip(matches.query_indices.tolist(), matches.gallery_indices.tolist(), strict=True))
+        == expected
+    )
 
 
 def test_mutual_ratio_test_without_the_ratio_test_is_mutual_nearest(
@@ -523,6 +529,6 @@ def test_matching_without_the_ratio_test_keeps_every_nearest_neighbor(
     ).match_descriptors(query, gallery)
     expected = cv2.BFMatcher(cv2.NORM_L2).match(query, gallery)
     assert matches.count == query.shape[0]
-    assert set(zip(matches.query_indices.tolist(), matches.gallery_indices.tolist())) == {
-        (match.queryIdx, match.trainIdx) for match in expected
-    }
+    assert set(
+        zip(matches.query_indices.tolist(), matches.gallery_indices.tolist(), strict=True)
+    ) == {(match.queryIdx, match.trainIdx) for match in expected}

@@ -88,7 +88,7 @@ class SparseFlowResult:
     @property
     def count(self) -> int:
         """
-        Number of keypoints the tracker was given.
+        Return the number of keypoints the tracker was given.
 
         Returns
         -------
@@ -100,7 +100,7 @@ class SparseFlowResult:
     @property
     def tracked_count(self) -> int:
         """
-        Number of keypoints that were tracked successfully.
+        Return the number of keypoints that were tracked successfully.
 
         Returns
         -------
@@ -212,7 +212,7 @@ class SparseFlowResult:
 
     def __len__(self) -> int:
         """
-        Number of keypoints the tracker was given.
+        Return the number of keypoints the tracker was given.
 
         Returns
         -------

@@ -47,7 +47,7 @@ def warped_image(
     true_homography: np.ndarray,
 ) -> ImageArray:
     """
-    The textured image seen through ``true_homography``.
+    Return the textured image seen through ``true_homography``.
 
     Returns
     -------
@@ -66,7 +66,7 @@ def warped_image(
 @pytest.fixture(scope="session")
 def shifted_image(textured_image: ImageArray) -> ImageArray:
     """
-    The textured image translated by a known integer offset.
+    Return the textured image translated by a known integer offset.
 
     Returns
     -------

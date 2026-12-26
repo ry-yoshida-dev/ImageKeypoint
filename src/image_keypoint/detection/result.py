@@ -122,7 +122,7 @@ class DetectionResult:
 
     def __len__(self) -> int:
         """
-        Number of detected keypoints.
+        Return the number of detected keypoints.
 
         Returns
         -------

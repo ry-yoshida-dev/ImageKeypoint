@@ -91,7 +91,7 @@ class KnnMatchArray:
     @property
     def count(self) -> int:
         """
-        Number of query descriptors with neighbours.
+        Return the number of query descriptors with neighbours.
 
         Returns
         -------
@@ -103,7 +103,7 @@ class KnnMatchArray:
     @property
     def neighbor_count(self) -> int:
         """
-        Number of neighbours stored per query descriptor.
+        Return the number of neighbours stored per query descriptor.
 
         Returns
         -------
@@ -126,7 +126,7 @@ class KnnMatchArray:
 
     def __len__(self) -> int:
         """
-        Number of query descriptors with neighbours.
+        Return the number of query descriptors with neighbours.
 
         Returns
         -------

@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T22:37:17.475304Z"
+exclude-newer = "2026-12-19T22:37:18.243005Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -140,7 +140,7 @@ wheels = [
 
 [[package]]
 name = "image-keypoint"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },

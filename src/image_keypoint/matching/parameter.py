@@ -7,7 +7,7 @@ from parameter_validator import ParameterValidator
 from ..descriptor import DescriptorKind, DistanceMetric
 from .cross_check_method import CrossCheckMethod
 from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS, SINGLE_NEIGHBOR
-from .search import KnnSearch, SearchMethodConfig
+from .search import KnnSearcher, SearchMethodConfig
 
 
 @dataclass(frozen=True)
@@ -117,13 +117,13 @@ class MatchingParameters:
         """
         return self.descriptor_kind.distance_metric
 
-    def build_search(self) -> KnnSearch:
+    def build_searcher(self) -> KnnSearcher:
         """
-        Build the nearest-neighbour search these parameters configure.
+        Build the nearest-neighbour searcher these parameters configure.
 
         Returns
         -------
-        KnnSearch
+        KnnSearcher
             Search object for the selected backend.
         """
-        return self.search.build_search(self.distance_metric)
+        return self.search.build_searcher(self.distance_metric)

@@ -7,8 +7,8 @@ import numpy as np
 from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
 from .keypoint import UNKNOWN_ATTRIBUTE, UNKNOWN_INDEX, Keypoint
+from .lowest_value_selector import LowestValueSelector
 from .read_only_array import ReadOnlyArray
-from .top_selection import TopSelection
 from .type_alias import MaskArray, Selector
 
 STRUCTURED_DTYPE = np.dtype(
@@ -618,12 +618,12 @@ class KeypointArray:
             raise ValueError(f"count must not be negative, got {count}")
         penalties = -self._ranking_scores()
         if is_kept is None:
-            return TopSelection.lowest(penalties, min(count, self.count))
+            return LowestValueSelector.lowest(penalties, min(count, self.count))
         if is_kept.shape != (self.count,):
             raise ValueError(f"is_kept must have shape ({self.count},), got {is_kept.shape}")
         candidates: IndexArray = np.flatnonzero(is_kept)
         available = min(count, int(candidates.shape[0]))
-        return candidates[TopSelection.lowest(penalties[candidates], available)]
+        return candidates[LowestValueSelector.lowest(penalties[candidates], available)]
 
     def _ranking_scores(self) -> Float32Array:
         """

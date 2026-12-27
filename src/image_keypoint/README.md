@@ -3,7 +3,7 @@
 ## Overview
 
 The package root holds the algorithm-independent value types: `KeypointArray`, the
-single-record `Keypoint`, the array aliases, `TopSelection` and `ReadOnlyArray`. Every
+single-record `Keypoint`, the array aliases, `LowestValueSelector` and `ReadOnlyArray`. Every
 public name is re-exported here, so `from image_keypoint import KeypointMatcher` is the
 intended import style.
 
@@ -13,7 +13,7 @@ intended import style.
 | --------- | ----------- |
 | [`keypoint_array.py`](./keypoint_array.py) | `KeypointArray`, a batch of keypoints held as parallel columns |
 | [`keypoint.py`](./keypoint.py) | `Keypoint`, one record, returned by integer indexing |
-| [`top_selection.py`](./top_selection.py) | `TopSelection`, the `count` smallest values of a column without sorting the rest |
+| [`lowest_value_selector.py`](./lowest_value_selector.py) | `LowestValueSelector`, the `count` smallest values of a column without sorting the rest |
 | [`read_only_array.py`](./read_only_array.py) | `ReadOnlyArray`, the read-only view every value type stores its columns as |
 | [`type_alias.py`](./type_alias.py) | Domain-specific aliases (images, masks, descriptors, selectors); dtype aliases come from `array_type` |
 | [`descriptor/`](./descriptor/README.md) | `DescriptorKind` and the `DistanceMetric` it implies |

@@ -12,7 +12,7 @@ from ...match_converter import MatchConverter
 
 
 @dataclass(frozen=True)
-class BruteForceKnnSearch:
+class BruteForceKnnSearcher:
     """
     Exact nearest-descriptor search driven by ``cv2.BFMatcher``.
 
@@ -21,7 +21,7 @@ class BruteForceKnnSearch:
     its match objects are converted to arrays, so the conversion is done once here and
     the rest of the pipeline stays array-only.
 
-    Use :class:`NumpyKnnSearch` instead when the distance matrix itself is wanted, when
+    Use :class:`NumpyKnnSearcher` instead when the distance matrix itself is wanted, when
     peak memory must be bounded by an explicit block size, or when tie-breaking has to
     be deterministic.
 

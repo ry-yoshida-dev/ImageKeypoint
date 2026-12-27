@@ -8,8 +8,8 @@ import cv2
 import numpy as np
 from array_type import Float32Array
 
-from ...detection import KeypointDetection
-from ...image_processing import ArrayNormalizer, GrayscaleConverter
+from ...detection import KeypointDetector
+from ...image_processing import ArrayNormalizer, ChannelConverter
 from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .algorithm import SparseFlowAlgorithm
@@ -19,7 +19,7 @@ from .tracker_output import TrackerOutput
 
 
 @dataclass(repr=False, eq=False)
-class SparseFlow(FlowProcessor[SparseFlowParameters]):
+class SparseFlowProcessor(FlowProcessor[SparseFlowParameters]):
     """
     Sparse keypoint tracking between two frames.
 
@@ -32,14 +32,14 @@ class SparseFlow(FlowProcessor[SparseFlowParameters]):
     ----------
     parameters : SparseFlowParameters
         Configuration of the tracker.
-    detector : KeypointDetection | None
+    detector : KeypointDetector | None
         Detector used to seed keypoints when none are supplied, such as a caller's own
         implementation. ``None`` builds the one ``parameters.detection`` names.
     """
 
     parameters: SparseFlowParameters
-    detector: KeypointDetection | None = None
-    _seed_detector: KeypointDetection = field(init=False)
+    detector: KeypointDetector | None = None
+    _seed_detector: KeypointDetector = field(init=False)
 
     def __post_init__(self) -> None:
         self._seed_detector = (
@@ -172,8 +172,8 @@ class SparseFlow(FlowProcessor[SparseFlowParameters]):
         match self.parameters.algorithm:
             case SparseFlowAlgorithm.PYRAMIDAL_LUCAS_KANADE:
                 output = self._run_lucas_kanade(
-                    GrayscaleConverter.to_grayscale(source_image),
-                    GrayscaleConverter.to_grayscale(target_image),
+                    ChannelConverter.to_grayscale(source_image),
+                    ChannelConverter.to_grayscale(target_image),
                     tracking_points,
                 )
             case SparseFlowAlgorithm.RLOF:
@@ -259,13 +259,13 @@ class SparseFlow(FlowProcessor[SparseFlowParameters]):
         """
         tracker = self._resolve_rlof_tracker()
         initial = self._run_lucas_kanade(
-            GrayscaleConverter.to_grayscale(source_image),
-            GrayscaleConverter.to_grayscale(target_image),
+            ChannelConverter.to_grayscale(source_image),
+            ChannelConverter.to_grayscale(target_image),
             tracking_points,
         )
         target_points, status, errors = tracker(
-            GrayscaleConverter.to_bgr(source_image),
-            GrayscaleConverter.to_bgr(target_image),
+            ChannelConverter.to_bgr(source_image),
+            ChannelConverter.to_bgr(target_image),
             tracking_points,
             initial.target_coordinates.copy(),
         )
@@ -311,7 +311,7 @@ class SparseFlow(FlowProcessor[SparseFlowParameters]):
             Algorithm, window size and scale factor.
         """
         return (
-            "SparseFlow("
+            "SparseFlowProcessor("
             f"algorithm={self.parameters.algorithm.value}, "
             f"window_size={self.parameters.window_size}, "
             f"scale_factor={self.parameters.scale_factor})"

@@ -6,7 +6,7 @@ from ..type_alias import ImageArray, MaskArray
 from .result import DetectionResult
 
 
-class KeypointDetection(Protocol):
+class KeypointDetector(Protocol):
     """
     Anything that turns an image into a :class:`DetectionResult`.
 

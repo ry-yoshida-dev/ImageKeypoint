@@ -14,7 +14,7 @@ from .parameter import NumpySearchParameters
 
 
 @dataclass(frozen=True)
-class NumpyKnnSearch:
+class NumpyKnnSearcher:
     """
     Exact nearest-descriptor search computed entirely in NumPy.
 
@@ -30,7 +30,7 @@ class NumpyKnnSearch:
     one block. Ties settle towards the lower gallery index, because ``np.argmin``
     reports the first minimum.
 
-    :class:`BruteForceKnnSearch` is faster for the same exact result and is the default.
+    :class:`BruteForceKnnSearcher` is faster for the same exact result and is the default.
     Reach for this backend when peak memory has to be bounded by an explicit block size,
     when ties must break deterministically, or when the distance matrix is wanted
     directly through :class:`DistanceCalculator`.

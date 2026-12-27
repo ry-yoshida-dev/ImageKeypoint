@@ -10,7 +10,7 @@ from ..image_processing import ImageScaler, Interpolation
 from .method import DetectionMethod
 
 if TYPE_CHECKING:
-    from .protocol import KeypointDetection
+    from .protocol import KeypointDetector
 
 
 @dataclass(frozen=True)
@@ -107,12 +107,12 @@ class DetectionParameters(ABC):
         )
 
     @abstractmethod
-    def build_detector(self) -> KeypointDetection:
+    def build_detector(self) -> KeypointDetector:
         """
         Build the detector these parameters configure.
 
         Returns
         -------
-        KeypointDetection
+        KeypointDetector
             Detector bound to this configuration.
         """

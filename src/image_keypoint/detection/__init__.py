@@ -31,7 +31,7 @@ from .methods import (
     SimpleBlobParameters,
 )
 from .parameter import DetectionParameters
-from .protocol import KeypointDetection
+from .protocol import KeypointDetector
 from .result import DetectionResult
 
 __all__ = [
@@ -56,7 +56,7 @@ __all__ = [
     "HarrisDetector",
     "HarrisParameters",
     "KazeParameters",
-    "KeypointDetection",
+    "KeypointDetector",
     "MserParameters",
     "OpenCVNamespace",
     "OrbParameters",

@@ -13,21 +13,21 @@ from ..type_alias import DescriptorArray, Selector
 from .geometry import (
     GeometricEstimation,
     GeometricModel,
-    OutlierFilter,
+    GeometricModelFitter,
     RobustEstimator,
 )
 from .match_array import MatchArray
 
 
 @dataclass(frozen=True, eq=False)
-class MatchedPair:
+class MatchedDetections:
     """
     Two detection results and the matches between them.
 
     The matched coordinates are gathered by fancy-indexing the keypoint columns, so
     every derived quantity, from the raw correspondences to the displacement statistics,
     is one array expression over the whole match set. That gather is cached, because
-    almost everything here reads it and a pair is immutable: asking for the
+    almost everything here reads it and an instance is immutable: asking for the
     displacements, their median and a geometric fit gathers the coordinates once
     between them, not three times. The cached arrays are read-only, so a caller cannot
     edit one and leave the others describing the old values.
@@ -200,7 +200,7 @@ class MatchedPair:
         """
         return self.matches.count
 
-    def select(self, selector: Selector) -> MatchedPair:
+    def select(self, selector: Selector) -> MatchedDetections:
         """
         Take a subset of the matches, keeping both detection results whole.
 
@@ -211,31 +211,31 @@ class MatchedPair:
 
         Returns
         -------
-        MatchedPair
-            Pair holding the selected matches.
+        MatchedDetections
+            Detections holding the selected matches.
         """
-        return MatchedPair(
+        return MatchedDetections(
             query=self.query,
             gallery=self.gallery,
             matches=self.matches.select(selector),
         )
 
-    def sorted_by_distance(self) -> MatchedPair:
+    def sorted_by_distance(self) -> MatchedDetections:
         """
         Order the matches from closest to furthest.
 
         Returns
         -------
-        MatchedPair
-            Pair with matches ordered by ascending descriptor distance.
+        MatchedDetections
+            Detections with matches ordered by ascending descriptor distance.
         """
-        return MatchedPair(
+        return MatchedDetections(
             query=self.query,
             gallery=self.gallery,
             matches=self.matches.sorted_by_distance(),
         )
 
-    def top_by_distance(self, count: int) -> MatchedPair:
+    def top_by_distance(self, count: int) -> MatchedDetections:
         """
         Keep the closest matches.
 
@@ -246,8 +246,8 @@ class MatchedPair:
 
         Returns
         -------
-        MatchedPair
-            Pair holding at most ``count`` matches, ordered by ascending descriptor
+        MatchedDetections
+            Detections holding at most ``count`` matches, ordered by ascending descriptor
             distance.
 
         Raises
@@ -255,7 +255,7 @@ class MatchedPair:
         ValueError
             If ``count`` is negative.
         """
-        return MatchedPair(
+        return MatchedDetections(
             query=self.query,
             gallery=self.gallery,
             matches=self.matches.top_by_distance(count),
@@ -294,7 +294,7 @@ class MatchedPair:
         RuntimeError
             If no consistent model was found.
         """
-        return OutlierFilter(
+        return GeometricModelFitter(
             model=model,
             estimator=estimator,
             threshold=threshold,
@@ -305,7 +305,7 @@ class MatchedPair:
         model: GeometricModel = GeometricModel.FUNDAMENTAL,
         estimator: RobustEstimator = RobustEstimator.MAGSAC,
         threshold: float = 3.0,
-    ) -> MatchedPair:
+    ) -> MatchedDetections:
         """
         Drop matches that no single geometric relation can explain.
 
@@ -320,8 +320,8 @@ class MatchedPair:
 
         Returns
         -------
-        MatchedPair
-            Pair holding only the geometric inliers.
+        MatchedDetections
+            Detections holding only the geometric inliers.
 
         Raises
         ------
@@ -347,7 +347,7 @@ class MatchedPair:
             Detection counts and match count.
         """
         return (
-            f"MatchedPair(query={len(self.query)}, gallery={len(self.gallery)}, "
+            f"MatchedDetections(query={len(self.query)}, gallery={len(self.gallery)}, "
             f"matches={self.matches.count})"
         )
 

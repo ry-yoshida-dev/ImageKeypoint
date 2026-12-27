@@ -24,7 +24,7 @@ from image_keypoint import Color, DenseFlowDrawer, KeypointDrawer, MatchDrawer, 
 
 keypoints = KeypointDrawer(color=Color(red=0, green=255, blue=0)).draw(image, result.keypoints)
 matches = MatchDrawer(layout=SideBySideLayout.VERTICAL, max_matches=100).draw(
-    query_image, gallery_image, pair
+    query_image, gallery_image, matched
 )
 flow = DenseFlowDrawer().draw(dense_result)
 ```

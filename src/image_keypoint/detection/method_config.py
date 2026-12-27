@@ -7,7 +7,7 @@ from dataclass_initializer import DataclassInitializer
 
 from .method import DetectionMethod
 from .parameter import DetectionParameters
-from .protocol import KeypointDetection
+from .protocol import KeypointDetector
 
 
 @dataclass(frozen=True, eq=False)
@@ -54,13 +54,13 @@ class DetectionMethodConfig:
         """
         return DataclassInitializer.build(DetectionParameters.type_of(self.method), self.parameters)
 
-    def build_detector(self) -> KeypointDetection:
+    def build_detector(self) -> KeypointDetector:
         """
         Build the detector of the method.
 
         Returns
         -------
-        KeypointDetection
+        KeypointDetector
             The detector.
         """
         return self.build_parameters().build_detector()

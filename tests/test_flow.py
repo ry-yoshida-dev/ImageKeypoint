@@ -7,14 +7,14 @@ import pytest
 from image_keypoint import (
     ArrayNormalizer,
     DenseFlowResult,
-    FarnebackFlow,
+    FarnebackFlowProcessor,
     FarnebackParameters,
     ImageArray,
     ShiTomasiParameters,
     SiftParameters,
-    SparseFlow,
     SparseFlowAlgorithm,
     SparseFlowParameters,
+    SparseFlowProcessor,
     SparseFlowResult,
 )
 
@@ -34,7 +34,7 @@ def test_dense_flow_recovers_a_known_shift(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    processor = FarnebackFlow(parameters=FarnebackParameters(scale_factor=scale_factor))
+    processor = FarnebackFlowProcessor(parameters=FarnebackParameters(scale_factor=scale_factor))
     result = processor.run(textured_image, shifted_image)
     assert result.flow.shape == (*textured_image.shape[:2], 2)
     interior = result.flow[BORDER:-BORDER, BORDER:-BORDER].reshape(-1, 2)
@@ -46,7 +46,9 @@ def test_dense_flow_sampling_is_bilinear(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    result = FarnebackFlow(parameters=FarnebackParameters()).run(textured_image, shifted_image)
+    result = FarnebackFlowProcessor(parameters=FarnebackParameters()).run(
+        textured_image, shifted_image
+    )
     sampled = result.sample(np.array([[100.5, 80.5], [120.0, 90.0]], dtype=np.float32))
     assert sampled.shape == (2, 2)
     assert np.allclose(sampled[:, 0], SHIFT_X, atol=1.0)
@@ -56,7 +58,9 @@ def test_dense_flow_selection_gathers_a_region(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    result = FarnebackFlow(parameters=FarnebackParameters()).run(textured_image, shifted_image)
+    result = FarnebackFlowProcessor(parameters=FarnebackParameters()).run(
+        textured_image, shifted_image
+    )
     mask = np.zeros(textured_image.shape[:2], dtype=np.bool_)
     mask[100:110, 100:110] = True
     assert result.select(mask).shape == (100, 2)
@@ -66,7 +70,9 @@ def test_dense_flow_rejects_a_misshapen_mask(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    result = FarnebackFlow(parameters=FarnebackParameters()).run(textured_image, shifted_image)
+    result = FarnebackFlowProcessor(parameters=FarnebackParameters()).run(
+        textured_image, shifted_image
+    )
     with pytest.raises(ValueError, match="mask must have shape"):
         result.select(np.zeros((4, 4), dtype=np.bool_))
 
@@ -108,7 +114,7 @@ def test_sparse_flow_recovers_a_known_shift(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    processor = SparseFlow(
+    processor = SparseFlowProcessor(
         parameters=SparseFlowParameters(
             algorithm=algorithm,
             scale_factor=scale_factor,
@@ -126,7 +132,9 @@ def test_sparse_coordinates_use_two_dimensional_shape(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    result = SparseFlow(parameters=SparseFlowParameters()).run(textured_image, shifted_image)
+    result = SparseFlowProcessor(parameters=SparseFlowParameters()).run(
+        textured_image, shifted_image
+    )
     assert result.source_coordinates.ndim == 2
     assert result.source_coordinates.shape[1] == 2
     assert result.is_tracked.dtype == np.bool_
@@ -138,7 +146,7 @@ def test_supplied_keypoints_are_tracked_in_order(
     shifted_image: ImageArray,
 ) -> None:
     points = np.array([[100.0, 100.0], [150.0, 120.0]], dtype=np.float32)
-    result = SparseFlow(parameters=SparseFlowParameters()).run(
+    result = SparseFlowProcessor(parameters=SparseFlowParameters()).run(
         textured_image,
         shifted_image,
         source_coordinates=points,
@@ -151,7 +159,7 @@ def test_any_detector_can_seed_the_tracker(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    processor = SparseFlow(
+    processor = SparseFlowProcessor(
         parameters=SparseFlowParameters(),
         detector=SiftParameters(max_keypoints=100).build_detector(),
     )
@@ -163,7 +171,7 @@ def test_mask_restricts_seeded_keypoints(
     shifted_image: ImageArray,
     left_half_mask: np.ndarray,
 ) -> None:
-    result = SparseFlow(parameters=SparseFlowParameters()).run(
+    result = SparseFlowProcessor(parameters=SparseFlowParameters()).run(
         textured_image,
         shifted_image,
         mask=left_half_mask,
@@ -176,7 +184,7 @@ def test_no_keypoints_yields_an_empty_result(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    result = SparseFlow(parameters=SparseFlowParameters()).run(
+    result = SparseFlowProcessor(parameters=SparseFlowParameters()).run(
         textured_image,
         shifted_image,
         source_coordinates=np.empty((0, 2), dtype=np.float32),
@@ -251,7 +259,7 @@ def test_sparse_result_accepts_the_opencv_layout() -> None:
 
 
 def test_frames_must_share_a_shape(textured_image: ImageArray) -> None:
-    processor = FarnebackFlow(parameters=FarnebackParameters())
+    processor = FarnebackFlowProcessor(parameters=FarnebackParameters())
     with pytest.raises(ValueError, match="same spatial shape"):
         processor.run(textured_image, textured_image[:100])
 
@@ -260,7 +268,7 @@ def test_frames_must_share_a_shape(textured_image: ImageArray) -> None:
 def test_prepared_frames_keep_the_input_channel_layout(
     algorithm: SparseFlowAlgorithm,
 ) -> None:
-    processor = SparseFlow(parameters=SparseFlowParameters(algorithm=algorithm))
+    processor = SparseFlowProcessor(parameters=SparseFlowParameters(algorithm=algorithm))
     colour = np.zeros((16, 16, 3), dtype=np.uint8)
     colour[:, :, 0] = 200
     colour[:, :, 2] = 40
@@ -286,7 +294,7 @@ def test_lucas_kanade_reads_a_single_channel_frame(
         return track(**arguments)  # type: ignore[call-overload]  # pyright: ignore[reportCallIssue, reportUnknownVariableType, reportArgumentType]
 
     monkeypatch.setattr(cv2, "calcOpticalFlowPyrLK", counted)
-    processor = SparseFlow(parameters=SparseFlowParameters())
+    processor = SparseFlowProcessor(parameters=SparseFlowParameters())
     processor.run(_as_bgr(textured_image), _as_bgr(shifted_image))
     assert ranks == [2]
 
@@ -295,7 +303,7 @@ def test_prepared_frames_carry_the_input_resolution(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    processor = SparseFlow(parameters=SparseFlowParameters(scale_factor=0.5))
+    processor = SparseFlowProcessor(parameters=SparseFlowParameters(scale_factor=0.5))
     frames = processor.prepare(textured_image, shifted_image)
     height, width = textured_image.shape[:2]
     assert (frames.original_height, frames.original_width) == (height, width)
@@ -323,7 +331,9 @@ def test_rlof_recovers_a_known_shift_from_either_channel_layout(
 ) -> None:
     source = _as_bgr(textured_image) if is_color_input else textured_image
     target = _as_bgr(shifted_image) if is_color_input else shifted_image
-    processor = SparseFlow(parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF))
+    processor = SparseFlowProcessor(
+        parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF)
+    )
     result = processor.run(source, target)
     displacements = result.tracked().displacements
     assert result.tracked_count > 0
@@ -344,7 +354,9 @@ def test_rlof_reads_a_grayscale_frame_without_a_colour_round_trip(
         return ArrayNormalizer.to_image(convert(image, code))
 
     monkeypatch.setattr(cv2, "cvtColor", counted)
-    processor = SparseFlow(parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF))
+    processor = SparseFlowProcessor(
+        parameters=SparseFlowParameters(algorithm=SparseFlowAlgorithm.RLOF)
+    )
     processor.run(textured_image, shifted_image)
     assert conversions == [cv2.COLOR_GRAY2BGR, cv2.COLOR_GRAY2BGR]
 
@@ -353,10 +365,14 @@ def test_flow_results_are_read_only(
     textured_image: ImageArray,
     shifted_image: ImageArray,
 ) -> None:
-    dense = FarnebackFlow(parameters=FarnebackParameters()).run(textured_image, shifted_image)
+    dense = FarnebackFlowProcessor(parameters=FarnebackParameters()).run(
+        textured_image, shifted_image
+    )
     with pytest.raises(ValueError, match="read-only"):
         dense.flow[0, 0, 0] = 0.0
-    sparse = SparseFlow(parameters=SparseFlowParameters()).run(textured_image, shifted_image)
+    sparse = SparseFlowProcessor(parameters=SparseFlowParameters()).run(
+        textured_image, shifted_image
+    )
     with pytest.raises(ValueError, match="read-only"):
         sparse.source_coordinates[0, 0] = 0.0
 

@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from array_type import Float32Array
 
-from ...image_processing import ArrayNormalizer, GrayscaleConverter
+from ...image_processing import ArrayNormalizer, ChannelConverter
 from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .parameter import FarnebackParameters
@@ -16,7 +16,7 @@ NO_INITIAL_FLOW: Float32Array = np.empty((0, 0), dtype=np.float32)
 
 
 @dataclass(repr=False, eq=False)
-class FarnebackFlow(FlowProcessor[FarnebackParameters]):
+class FarnebackFlowProcessor(FlowProcessor[FarnebackParameters]):
     """
     Dense optical flow from ``cv2.calcOpticalFlowFarneback``.
 
@@ -66,8 +66,8 @@ class FarnebackFlow(FlowProcessor[FarnebackParameters]):
         frames = self.prepare(source_image, target_image, mask)
         flow = ArrayNormalizer.to_float32(
             cv2.calcOpticalFlowFarneback(
-                prev=GrayscaleConverter.to_grayscale(frames.source),
-                next=GrayscaleConverter.to_grayscale(frames.target),
+                prev=ChannelConverter.to_grayscale(frames.source),
+                next=ChannelConverter.to_grayscale(frames.target),
                 flow=NO_INITIAL_FLOW,
                 pyr_scale=self.parameters.pyramid_scale,
                 levels=self.parameters.level_count,
@@ -107,7 +107,7 @@ class FarnebackFlow(FlowProcessor[FarnebackParameters]):
             Pyramid depth, window size and scale factor.
         """
         return (
-            "FarnebackFlow("
+            "FarnebackFlowProcessor("
             f"level_count={self.parameters.level_count}, "
             f"window_size={self.parameters.window_size}, "
             f"scale_factor={self.parameters.scale_factor})"

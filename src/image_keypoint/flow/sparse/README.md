@@ -10,7 +10,7 @@ stays aligned with whatever produced the keypoints.
 
 | Component | Description |
 | --------- | ----------- |
-| [`processor.py`](./processor.py) | `SparseFlow`, the tracking processor |
+| [`processor.py`](./processor.py) | `SparseFlowProcessor`, the tracking processor |
 | [`parameter.py`](./parameter.py) | `SparseFlowParameters`, the tracker settings and the detector that seeds it |
 | [`result.py`](./result.py) | `SparseFlowResult`, the tracking outcome as columns |
 | [`algorithm.py`](./algorithm.py) | `SparseFlowAlgorithm`, Lucas-Kanade or RLOF |
@@ -22,12 +22,12 @@ stays aligned with whatever produced the keypoints.
 from image_keypoint import (
     DetectionMethod,
     DetectionMethodConfig,
-    SparseFlow,
+    SparseFlowProcessor,
     SparseFlowAlgorithm,
     SparseFlowParameters,
 )
 
-tracker = SparseFlow(
+tracker = SparseFlowProcessor(
     parameters=SparseFlowParameters(
         algorithm=SparseFlowAlgorithm.RLOF,
         detection=DetectionMethodConfig(DetectionMethod.SHI_TOMASI, {"max_keypoints": 500}),

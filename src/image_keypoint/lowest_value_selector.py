@@ -4,7 +4,7 @@ import numpy as np
 from array_type import Float32Array, IndexArray
 
 
-class TopSelection:
+class LowestValueSelector:
     """
     Takes the smallest values of a column without ordering the rest of it.
 
@@ -49,7 +49,7 @@ class TopSelection:
         if count >= total:
             candidates: IndexArray = np.arange(total, dtype=np.intp)
         else:
-            candidates = TopSelection._candidates(values, count)
+            candidates = LowestValueSelector._candidates(values, count)
         order: IndexArray = np.lexsort((candidates, values[candidates]))
         return candidates[order]
 

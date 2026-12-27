@@ -1,23 +1,23 @@
-from .brute_force import BruteForceKnnSearch, BruteForceSearchParameters
-from .flann import FlannKnnSearch, FlannSearchParameters
+from .brute_force import BruteForceKnnSearcher, BruteForceSearchParameters
+from .flann import FlannKnnSearcher, FlannSearchParameters
 from .numpy import (
     DEFAULT_BLOCK_SIZE,
     DistanceCalculator,
     GalleryProjection,
     NeighborBlock,
-    NumpyKnnSearch,
+    NumpyKnnSearcher,
     NumpySearchParameters,
 )
 
 __all__ = [
     "DEFAULT_BLOCK_SIZE",
-    "BruteForceKnnSearch",
+    "BruteForceKnnSearcher",
     "BruteForceSearchParameters",
     "DistanceCalculator",
-    "FlannKnnSearch",
+    "FlannKnnSearcher",
     "FlannSearchParameters",
     "GalleryProjection",
     "NeighborBlock",
-    "NumpyKnnSearch",
+    "NumpyKnnSearcher",
     "NumpySearchParameters",
 ]

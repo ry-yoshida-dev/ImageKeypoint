@@ -5,8 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
+from ..lowest_value_selector import LowestValueSelector
 from ..read_only_array import ReadOnlyArray
-from ..top_selection import TopSelection
 from ..type_alias import Selector
 
 
@@ -198,7 +198,7 @@ class MatchArray:
         """
         if count < 0:
             raise ValueError(f"count must not be negative, got {count}")
-        return TopSelection.lowest(self.distances, min(count, self.count))
+        return LowestValueSelector.lowest(self.distances, min(count, self.count))
 
     def filtered_by_distance(self, max_distance: float) -> MatchArray:
         """

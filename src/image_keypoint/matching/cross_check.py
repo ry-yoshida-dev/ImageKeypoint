@@ -10,7 +10,7 @@ from ..type_alias import DescriptorArray
 from .cross_check_method import CrossCheckMethod
 from .knn_match_array import MINIMUM_RATIO_TEST_NEIGHBORS, SINGLE_NEIGHBOR
 from .match_array import MatchArray
-from .search import KnnSearch
+from .search import KnnSearcher
 
 UNMATCHED = -1
 
@@ -36,7 +36,7 @@ class CrossCheckFilter:
 
     Attributes
     ----------
-    search : KnnSearch
+    searcher : KnnSearcher
         Backend used for the gallery-to-query pass. Use the same backend and metric as
         the forward pass, or the two directions will not agree.
     method : CrossCheckMethod
@@ -47,7 +47,7 @@ class CrossCheckFilter:
         forward pass has no ratio test, which leaves the nearest neighbour.
     """
 
-    search: KnnSearch
+    searcher: KnnSearcher
     method: CrossCheckMethod = CrossCheckMethod.MUTUAL_NEAREST
     ratio_threshold: float | None = None
 
@@ -113,14 +113,14 @@ class CrossCheckFilter:
         )
         match self.method:
             case CrossCheckMethod.MUTUAL_RATIO_TEST if self.ratio_threshold is not None:
-                distinctive = self.search.search(
+                distinctive = self.searcher.search(
                     gallery_descriptors,
                     query_descriptors,
                     MINIMUM_RATIO_TEST_NEIGHBORS,
                 ).apply_ratio_test(self.ratio_threshold)
                 nearest_query[distinctive.query_indices] = distinctive.gallery_indices
             case CrossCheckMethod.MUTUAL_NEAREST | CrossCheckMethod.MUTUAL_RATIO_TEST:
-                reverse = self.search.search(
+                reverse = self.searcher.search(
                     gallery_descriptors,
                     query_descriptors,
                     SINGLE_NEIGHBOR,
@@ -139,6 +139,6 @@ class CrossCheckFilter:
             Backend driving the gallery-to-query pass, the method and its ratio.
         """
         return (
-            f"CrossCheckFilter(search={type(self.search).__name__}, "
+            f"CrossCheckFilter(searcher={type(self.searcher).__name__}, "
             + f"method={self.method.name}, ratio_threshold={self.ratio_threshold})"
         )

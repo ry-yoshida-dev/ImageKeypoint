@@ -32,14 +32,14 @@ import cv2
 
 from image_keypoint import (
     DetectionMethod,
-    FarnebackFlow,
+    FarnebackFlowProcessor,
     FarnebackParameters,
     GeometricModel,
     KeypointMatcher,
     MatchDrawer,
     MatchingParameters,
     SiftParameters,
-    SparseFlow,
+    SparseFlowProcessor,
     SparseFlowParameters,
 )
 
@@ -53,15 +53,15 @@ gallery = detector.detect(gallery_image)
 matcher = KeypointMatcher(
     parameters=MatchingParameters(descriptor_kind=DetectionMethod.SIFT.descriptor_kind)
 )
-pair = matcher.match(query, gallery)
-estimation = pair.estimate_geometry(model=GeometricModel.HOMOGRAPHY)
-inliers = pair.select(estimation.is_inlier)
+matched = matcher.match(query, gallery)
+estimation = matched.estimate_geometry(model=GeometricModel.HOMOGRAPHY)
+inliers = matched.select(estimation.is_inlier)
 cv2.imwrite("matches.png", MatchDrawer(max_matches=100).draw(query_image, gallery_image, inliers))
 
-dense = FarnebackFlow(parameters=FarnebackParameters(scale_factor=0.5)).run(
+dense = FarnebackFlowProcessor(parameters=FarnebackParameters(scale_factor=0.5)).run(
     query_image, gallery_image
 )
-sparse = SparseFlow(parameters=SparseFlowParameters()).run(query_image, gallery_image)
+sparse = SparseFlowProcessor(parameters=SparseFlowParameters()).run(query_image, gallery_image)
 print(dense.mean_displacement, sparse.median_displacement)
 ```
 

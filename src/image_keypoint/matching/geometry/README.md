@@ -4,14 +4,14 @@
 
 Robust geometric verification of matched coordinates: fit a fundamental matrix or a
 homography and classify each correspondence as inlier or outlier. The fitted matrix is
-returned alongside the inlier mask. `MatchedPair.estimate_geometry` and
-`MatchedPair.filter_outliers` are the usual entry points.
+returned alongside the inlier mask. `MatchedDetections.estimate_geometry` and
+`MatchedDetections.filter_outliers` are the usual entry points.
 
 ## Components
 
 | Component | Description |
 | --------- | ----------- |
-| [`outlier_filter.py`](./outlier_filter.py) | `OutlierFilter`, the fitting entry point |
+| [`model_fitter.py`](./model_fitter.py) | `GeometricModelFitter`, the fitting entry point |
 | [`estimation.py`](./estimation.py) | `GeometricEstimation`, the fitted matrix and inlier mask |
 | [`model.py`](./model.py) | `GeometricModel`, fundamental matrix or homography |
 | [`estimator.py`](./estimator.py) | `RobustEstimator`, the robust fitting schemes |
@@ -19,9 +19,9 @@ returned alongside the inlier mask. `MatchedPair.estimate_geometry` and
 ## Examples
 
 ```python
-from image_keypoint import GeometricModel, OutlierFilter, RobustEstimator
+from image_keypoint import GeometricModel, GeometricModelFitter, RobustEstimator
 
-estimation = OutlierFilter(
+estimation = GeometricModelFitter(
     model=GeometricModel.HOMOGRAPHY,
     estimator=RobustEstimator.MAGSAC,
     threshold=3.0,

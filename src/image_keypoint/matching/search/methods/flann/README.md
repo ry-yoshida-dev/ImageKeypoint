@@ -9,4 +9,4 @@ Approximate nearest-descriptor search through `cv2.FlannBasedMatcher`: randomise
 | Component | Description |
 | --------- | ----------- |
 | [`parameter.py`](./parameter.py) | `FlannSearchParameters`, the index and search settings |
-| [`search.py`](./search.py) | `FlannKnnSearch`, the search |
+| [`searcher.py`](./searcher.py) | `FlannKnnSearcher`, the searcher |

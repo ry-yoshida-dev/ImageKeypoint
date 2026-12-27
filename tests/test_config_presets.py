@@ -17,10 +17,10 @@ from image_keypoint import (
     DetectionMethodConfig,
     FarnebackParameters,
     GeometricModel,
+    GeometricModelFitter,
     KeypointDrawer,
     MatchDrawer,
     MatchingParameters,
-    OutlierFilter,
     SearchMethod,
     SearchMethodConfig,
     SiftParameters,
@@ -105,8 +105,8 @@ def test_every_search_method_has_a_preset_of_its_defaults(method: SearchMethod) 
             "binary_descriptors.yaml",
             MatchingParameters(descriptor_kind=DescriptorKind.BINARY),
         ),
-        ("geometry/fundamental.yaml", OutlierFilter(model=GeometricModel.FUNDAMENTAL)),
-        ("geometry/homography.yaml", OutlierFilter(model=GeometricModel.HOMOGRAPHY)),
+        ("geometry/fundamental.yaml", GeometricModelFitter(model=GeometricModel.FUNDAMENTAL)),
+        ("geometry/homography.yaml", GeometricModelFitter(model=GeometricModel.HOMOGRAPHY)),
     ],
 )
 def test_matching_presets_equal_the_defaults(name: str, expected: object) -> None:

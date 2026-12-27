@@ -8,7 +8,7 @@ from ...method import SearchMethod
 from ...parameter import SearchParameters
 
 if TYPE_CHECKING:
-    from .search import BruteForceKnnSearch
+    from .searcher import BruteForceKnnSearcher
 
 
 @dataclass(frozen=True)
@@ -20,9 +20,9 @@ class BruteForceSearchParameters(SearchParameters, method=SearchMethod.BRUTE_FOR
     """
 
     @override
-    def build_search(self, metric: DistanceMetric) -> BruteForceKnnSearch:
+    def build_searcher(self, metric: DistanceMetric) -> BruteForceKnnSearcher:
         """
-        Build the brute-force search.
+        Build the brute-force searcher.
 
         Parameters
         ----------
@@ -31,9 +31,9 @@ class BruteForceSearchParameters(SearchParameters, method=SearchMethod.BRUTE_FOR
 
         Returns
         -------
-        BruteForceKnnSearch
-            The search.
+        BruteForceKnnSearcher
+            The searcher.
         """
-        from .search import BruteForceKnnSearch
+        from .searcher import BruteForceKnnSearcher
 
-        return BruteForceKnnSearch(metric=metric)
+        return BruteForceKnnSearcher(metric=metric)

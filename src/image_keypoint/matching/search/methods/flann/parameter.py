@@ -10,7 +10,7 @@ from ...method import SearchMethod
 from ...parameter import SearchParameters
 
 if TYPE_CHECKING:
-    from .search import FlannKnnSearch
+    from .searcher import FlannKnnSearcher
 
 
 @dataclass(frozen=True)
@@ -65,9 +65,9 @@ class FlannSearchParameters(SearchParameters, method=SearchMethod.FLANN):
             )
 
     @override
-    def build_search(self, metric: DistanceMetric) -> FlannKnnSearch:
+    def build_searcher(self, metric: DistanceMetric) -> FlannKnnSearcher:
         """
-        Build the FLANN search these parameters configure.
+        Build the FLANN searcher these parameters configure.
 
         Parameters
         ----------
@@ -76,9 +76,9 @@ class FlannSearchParameters(SearchParameters, method=SearchMethod.FLANN):
 
         Returns
         -------
-        FlannKnnSearch
-            The search.
+        FlannKnnSearcher
+            The searcher.
         """
-        from .search import FlannKnnSearch
+        from .searcher import FlannKnnSearcher
 
-        return FlannKnnSearch(metric=metric, parameters=self)
+        return FlannKnnSearcher(metric=metric, parameters=self)

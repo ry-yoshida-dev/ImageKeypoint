@@ -1,4 +1,4 @@
 from .parameter import BruteForceSearchParameters
-from .search import BruteForceKnnSearch
+from .searcher import BruteForceKnnSearcher
 
-__all__ = ["BruteForceKnnSearch", "BruteForceSearchParameters"]
+__all__ = ["BruteForceKnnSearcher", "BruteForceSearchParameters"]

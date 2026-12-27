@@ -8,9 +8,9 @@ from ..type_alias import DescriptorArray
 from .cross_check import CrossCheckFilter
 from .knn_match_array import KnnMatchArray
 from .match_array import MatchArray
-from .matched_pair import MatchedPair
+from .matched_detections import MatchedDetections
 from .parameter import MatchingParameters
-from .search import KnnSearch
+from .search import KnnSearcher
 
 
 @dataclass(repr=False, eq=False)
@@ -28,7 +28,7 @@ class KeypointMatcher:
     ----------
     parameters : MatchingParameters
         Configuration of the pipeline.
-    search : KnnSearch
+    searcher : KnnSearcher
         Nearest-neighbour backend built during initialisation.
     cross_check_filter : CrossCheckFilter
         Gallery-to-query filter built during initialisation. Used only when
@@ -36,13 +36,13 @@ class KeypointMatcher:
     """
 
     parameters: MatchingParameters
-    search: KnnSearch = field(init=False)
+    searcher: KnnSearcher = field(init=False)
     cross_check_filter: CrossCheckFilter = field(init=False)
 
     def __post_init__(self) -> None:
-        self.search = self.parameters.build_search()
+        self.searcher = self.parameters.build_searcher()
         self.cross_check_filter = CrossCheckFilter(
-            search=self.search,
+            searcher=self.searcher,
             method=self.parameters.cross_check_method,
             ratio_threshold=(
                 self.parameters.ratio_threshold if self.parameters.is_ratio_test_enabled else None
@@ -72,7 +72,7 @@ class KeypointMatcher:
         KnnMatchArray
             ``parameters.neighbor_count`` neighbours per query descriptor.
         """
-        return self.search.search(
+        return self.searcher.search(
             query_descriptors,
             gallery_descriptors,
             self.parameters.neighbor_count,
@@ -103,7 +103,7 @@ class KeypointMatcher:
         MatchArray
             Surviving matches, ordered by ascending descriptor distance.
         """
-        neighbors = self.search.search(
+        neighbors = self.searcher.search(
             query_descriptors,
             gallery_descriptors,
             self.parameters.required_neighbor_count,
@@ -126,7 +126,7 @@ class KeypointMatcher:
         self,
         query: DetectionResult,
         gallery: DetectionResult,
-    ) -> MatchedPair:
+    ) -> MatchedDetections:
         """
         Match two detection results.
 
@@ -141,7 +141,7 @@ class KeypointMatcher:
 
         Returns
         -------
-        MatchedPair
+        MatchedDetections
             Both detection results and the matches between them, ordered by ascending
             descriptor distance. The match set is empty when either side detected
             nothing, since a method that found nothing is a normal outcome and the
@@ -157,13 +157,13 @@ class KeypointMatcher:
         self._validate_side(query, "query")
         self._validate_side(gallery, "gallery")
         if query.descriptors is None or gallery.descriptors is None:
-            return MatchedPair(query=query, gallery=gallery, matches=MatchArray.empty())
+            return MatchedDetections(query=query, gallery=gallery, matches=MatchArray.empty())
         if query.descriptor_dimension != gallery.descriptor_dimension:
             raise ValueError(
                 "query and gallery descriptors must have the same width, got "
                 f"{query.descriptor_dimension} and {gallery.descriptor_dimension}"
             )
-        return MatchedPair(
+        return MatchedDetections(
             query=query,
             gallery=gallery,
             matches=self.match_descriptors(query.descriptors, gallery.descriptors),

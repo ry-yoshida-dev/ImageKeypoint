@@ -50,8 +50,8 @@ def test_match_drawer_composes_both_images(
 ) -> None:
     detector = SiftParameters(max_keypoints=200).build_detector()
     matcher = KeypointMatcher(parameters=MatchingParameters(descriptor_kind=DescriptorKind.FLOAT))
-    pair = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
-    canvas = MatchDrawer(layout=layout, max_matches=20).draw(textured_image, warped_image, pair)
+    matched = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
+    canvas = MatchDrawer(layout=layout, max_matches=20).draw(textured_image, warped_image, matched)
     height, width = textured_image.shape[:2]
     match layout:
         case SideBySideLayout.HORIZONTAL:

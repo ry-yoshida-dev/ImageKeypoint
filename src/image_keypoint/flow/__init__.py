@@ -1,6 +1,6 @@
 from .dense import (
     DenseFlowResult,
-    FarnebackFlow,
+    FarnebackFlowProcessor,
     FarnebackParameters,
     FlowCartesian,
     FlowPolar,
@@ -9,25 +9,25 @@ from .parameter import FlowParameters
 from .prepared_frames import PreparedFrames
 from .processor import FlowProcessor
 from .sparse import (
-    SparseFlow,
     SparseFlowAlgorithm,
     SparseFlowParameters,
+    SparseFlowProcessor,
     SparseFlowResult,
     TrackerOutput,
 )
 
 __all__ = [
     "DenseFlowResult",
-    "FarnebackFlow",
+    "FarnebackFlowProcessor",
     "FarnebackParameters",
     "FlowCartesian",
     "FlowParameters",
     "FlowPolar",
     "FlowProcessor",
     "PreparedFrames",
-    "SparseFlow",
     "SparseFlowAlgorithm",
     "SparseFlowParameters",
+    "SparseFlowProcessor",
     "SparseFlowResult",
     "TrackerOutput",
 ]

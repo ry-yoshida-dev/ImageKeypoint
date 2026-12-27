@@ -9,7 +9,7 @@ Per-pixel optical flow from `cv2.calcOpticalFlowFarneback`, returned as an immut
 
 | Component | Description |
 | --------- | ----------- |
-| [`processor.py`](./processor.py) | `FarnebackFlow`, the dense flow processor |
+| [`processor.py`](./processor.py) | `FarnebackFlowProcessor`, the dense flow processor |
 | [`parameter.py`](./parameter.py) | `FarnebackParameters` |
 | [`result.py`](./result.py) | `DenseFlowResult`, the flow field and its derived quantities |
 | [`polar.py`](./polar.py) | `FlowPolar`, the field as length and direction per pixel |
@@ -20,9 +20,9 @@ Per-pixel optical flow from `cv2.calcOpticalFlowFarneback`, returned as an immut
 ```python
 import numpy as np
 
-from image_keypoint import FarnebackFlow, FarnebackParameters
+from image_keypoint import FarnebackFlowProcessor, FarnebackParameters
 
-result = FarnebackFlow(parameters=FarnebackParameters(scale_factor=0.5)).run(first, second)
+result = FarnebackFlowProcessor(parameters=FarnebackParameters(scale_factor=0.5)).run(first, second)
 polar = result.to_polar()  # magnitudes and angles in one pass
 displacements = result.select(region_mask)  # (K, 2) for the masked pixels
 result.sample(np.array([[10.5, 20.5]], dtype=np.float32))  # bilinear, (1, 2)

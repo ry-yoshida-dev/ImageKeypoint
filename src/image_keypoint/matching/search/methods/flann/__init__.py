@@ -1,4 +1,4 @@
 from .parameter import FlannSearchParameters
-from .search import FlannKnnSearch
+from .searcher import FlannKnnSearcher
 
-__all__ = ["FlannKnnSearch", "FlannSearchParameters"]
+__all__ = ["FlannKnnSearcher", "FlannSearchParameters"]

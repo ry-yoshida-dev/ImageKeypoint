@@ -1,11 +1,11 @@
 from .estimation import GeometricEstimation
 from .estimator import RobustEstimator
 from .model import GeometricModel
-from .outlier_filter import OutlierFilter
+from .model_fitter import GeometricModelFitter
 
 __all__ = [
     "GeometricEstimation",
     "GeometricModel",
-    "OutlierFilter",
+    "GeometricModelFitter",
     "RobustEstimator",
 ]

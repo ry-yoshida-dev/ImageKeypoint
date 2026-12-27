@@ -21,7 +21,7 @@ class PreparedFrames:
     No mask is carried. Neither backend can restrict its computation to a region:
     Farneback estimates a displacement for every pixel, and sparse tracking follows the
     points it is given. A mask therefore acts on the keypoints, at the input resolution,
-    which is where ``SparseFlow`` applies it.
+    which is where ``SparseFlowProcessor`` applies it.
 
     Attributes
     ----------

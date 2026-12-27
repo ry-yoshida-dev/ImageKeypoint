@@ -4,32 +4,32 @@ from .method import SearchMethod
 from .method_config import SearchMethodConfig
 from .methods import (
     DEFAULT_BLOCK_SIZE,
-    BruteForceKnnSearch,
+    BruteForceKnnSearcher,
     BruteForceSearchParameters,
     DistanceCalculator,
-    FlannKnnSearch,
+    FlannKnnSearcher,
     FlannSearchParameters,
     GalleryProjection,
     NeighborBlock,
-    NumpyKnnSearch,
+    NumpyKnnSearcher,
     NumpySearchParameters,
 )
 from .parameter import SearchParameters
-from .protocol import KnnSearch
+from .protocol import KnnSearcher
 
 __all__ = [
     "DEFAULT_BLOCK_SIZE",
-    "BruteForceKnnSearch",
+    "BruteForceKnnSearcher",
     "BruteForceSearchParameters",
     "DescriptorConverter",
     "DistanceCalculator",
-    "FlannKnnSearch",
+    "FlannKnnSearcher",
     "FlannSearchParameters",
     "GalleryProjection",
-    "KnnSearch",
+    "KnnSearcher",
     "MatchConverter",
     "NeighborBlock",
-    "NumpyKnnSearch",
+    "NumpyKnnSearcher",
     "NumpySearchParameters",
     "SearchMethod",
     "SearchMethodConfig",

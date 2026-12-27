@@ -1,12 +1,12 @@
 from .cartesian import FlowCartesian
 from .parameter import FarnebackParameters
 from .polar import FlowPolar
-from .processor import FarnebackFlow
+from .processor import FarnebackFlowProcessor
 from .result import DenseFlowResult
 
 __all__ = [
     "DenseFlowResult",
-    "FarnebackFlow",
+    "FarnebackFlowProcessor",
     "FarnebackParameters",
     "FlowCartesian",
     "FlowPolar",

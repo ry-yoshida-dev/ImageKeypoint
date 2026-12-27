@@ -7,7 +7,7 @@ import numpy as np
 from parameter_validator import ParameterValidator
 
 from ..flow import SparseFlowResult
-from ..image_processing import GrayscaleConverter
+from ..image_processing import ChannelConverter
 from ..type_alias import ImageArray
 from .color import Color
 
@@ -78,7 +78,7 @@ class SparseFlowDrawer:
         ImageArray
             New three-channel image with the tracks drawn. The input is not modified.
         """
-        canvas = GrayscaleConverter.to_bgr(image).copy()
+        canvas = ChannelConverter.to_bgr(image).copy()
         if result.count == 0:
             return canvas
 

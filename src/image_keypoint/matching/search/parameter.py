@@ -5,7 +5,7 @@ from typing import ClassVar
 
 from ...descriptor import DistanceMetric
 from .method import SearchMethod
-from .protocol import KnnSearch
+from .protocol import KnnSearcher
 
 
 class SearchParameters(ABC):
@@ -50,9 +50,9 @@ class SearchParameters(ABC):
         return SearchParameters._types[method]
 
     @abstractmethod
-    def build_search(self, metric: DistanceMetric) -> KnnSearch:
+    def build_searcher(self, metric: DistanceMetric) -> KnnSearcher:
         """
-        Build the search these parameters configure.
+        Build the searcher these parameters configure.
 
         Parameters
         ----------
@@ -61,6 +61,6 @@ class SearchParameters(ABC):
 
         Returns
         -------
-        KnnSearch
-            The search.
+        KnnSearcher
+            The searcher.
         """

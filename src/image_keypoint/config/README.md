@@ -25,7 +25,7 @@ they are passed at call time. Copy a preset into an application config to change
 | [detection/corner_response/](./detection/corner_response) | `harris`, `shi_tomasi` |
 | [matching/](./matching) | `float_descriptors`, `binary_descriptors`, each a `MatchingParameters` |
 | [matching/search/](./matching/search) | `brute_force`, `numpy`, `flann`, each a `SearchMethodConfig` |
-| [matching/geometry/](./matching/geometry) | `fundamental`, `homography`, each an `OutlierFilter` |
+| [matching/geometry/](./matching/geometry) | `fundamental`, `homography`, each a `GeometricModelFitter` |
 | [flow/dense/](./flow/dense) | `farneback`, a `FarnebackParameters` |
 | [flow/sparse/](./flow/sparse) | `pyramidal_lucas_kanade`, `rlof`, each a `SparseFlowParameters` |
 | [visualization/](./visualization) | `keypoint_drawer`, `match_drawer`, `dense_flow_drawer`, `sparse_flow_drawer` |
@@ -49,5 +49,5 @@ matching:
 handler = DictConfigHandler(cfg)
 detector = handler.build_dataclass(DetectionMethodConfig, "detection").build_detector()
 matcher = KeypointMatcher(parameters=handler.build_dataclass(MatchingParameters, "matching"))
-pair = matcher.match(detector.detect(query_image), detector.detect(gallery_image))
+matched = matcher.match(detector.detect(query_image), detector.detect(gallery_image))
 ```

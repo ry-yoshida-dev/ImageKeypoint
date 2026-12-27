@@ -6,7 +6,7 @@ from ...type_alias import DescriptorArray
 from ..knn_match_array import KnnMatchArray
 
 
-class KnnSearch(Protocol):
+class KnnSearcher(Protocol):
     """
     Anything that finds the nearest gallery descriptors of query descriptors.
 

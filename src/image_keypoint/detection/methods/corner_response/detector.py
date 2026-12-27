@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 from array_type import BoolArray, Float32Array, UInt8Array
 
-from ....image_processing import GrayscaleConverter
+from ....image_processing import ChannelConverter
 from ....keypoint_array import KeypointArray
 from ....type_alias import ImageArray
 from ...detector import Detector
@@ -71,7 +71,7 @@ class CornerResponseDetector[ParametersT: CornerResponseParameters](Detector[Par
             Corner keypoints in working-image coordinates, carrying their response.
             Descriptors are always ``None``.
         """
-        response = self._compute_response(GrayscaleConverter.to_grayscale(image))
+        response = self._compute_response(ChannelConverter.to_grayscale(image))
         allowed = response
         if mask is not None:
             allowed = np.where(mask, response, np.float32(-np.inf))

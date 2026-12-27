@@ -8,7 +8,7 @@ from dataclass_initializer import DataclassInitializer
 from ...descriptor import DistanceMetric
 from .method import SearchMethod
 from .parameter import SearchParameters
-from .protocol import KnnSearch
+from .protocol import KnnSearcher
 
 
 @dataclass(frozen=True, eq=False)
@@ -55,9 +55,9 @@ class SearchMethodConfig:
         """
         return DataclassInitializer.build(SearchParameters.type_of(self.method), self.parameters)
 
-    def build_search(self, metric: DistanceMetric) -> KnnSearch:
+    def build_searcher(self, metric: DistanceMetric) -> KnnSearcher:
         """
-        Build the search of the method.
+        Build the searcher of the method.
 
         Parameters
         ----------
@@ -66,7 +66,7 @@ class SearchMethodConfig:
 
         Returns
         -------
-        KnnSearch
-            The search.
+        KnnSearcher
+            The searcher.
         """
-        return self.build_parameters().build_search(metric)
+        return self.build_parameters().build_searcher(metric)

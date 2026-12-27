@@ -18,7 +18,7 @@ type FlannSettings = dict[str, bool | int | float | str]
 
 
 @dataclass(frozen=True)
-class FlannKnnSearch:
+class FlannKnnSearcher:
     """
     Approximate nearest-descriptor search through ``cv2.FlannBasedMatcher``.
 

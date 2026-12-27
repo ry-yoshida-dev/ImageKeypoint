@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from image_keypoint import (
-    BruteForceKnnSearch,
+    BruteForceKnnSearcher,
     CrossCheckFilter,
     CrossCheckMethod,
     DescriptorKind,
@@ -18,7 +18,7 @@ from image_keypoint import (
     KnnMatchArray,
     MatchArray,
     MatchingParameters,
-    NumpyKnnSearch,
+    NumpyKnnSearcher,
     NumpySearchParameters,
     OrbParameters,
     SearchMethod,
@@ -89,8 +89,8 @@ def test_exact_backends_agree(
     float_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     query, gallery = float_descriptors
-    opencv_result = BruteForceKnnSearch(metric=DistanceMetric.L2).search(query, gallery, 2)
-    numpy_result = NumpyKnnSearch(
+    opencv_result = BruteForceKnnSearcher(metric=DistanceMetric.L2).search(query, gallery, 2)
+    numpy_result = NumpyKnnSearcher(
         metric=DistanceMetric.L2, parameters=NumpySearchParameters(block_size=16)
     ).search(query, gallery, 2)
     assert np.array_equal(opencv_result.gallery_indices, numpy_result.gallery_indices)
@@ -101,7 +101,7 @@ def test_neighbors_are_ordered_by_distance(
     float_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     query, gallery = float_descriptors
-    neighbors = NumpyKnnSearch(metric=DistanceMetric.L2).search(query, gallery, 4)
+    neighbors = NumpyKnnSearcher(metric=DistanceMetric.L2).search(query, gallery, 4)
     assert bool(np.all(np.diff(neighbors.distances, axis=1) >= 0.0))
 
 
@@ -109,10 +109,10 @@ def test_block_size_does_not_change_the_result(
     float_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     query, gallery = float_descriptors
-    single = NumpyKnnSearch(
+    single = NumpyKnnSearcher(
         metric=DistanceMetric.L2, parameters=NumpySearchParameters(block_size=1)
     ).search(query, gallery, 2)
-    whole = NumpyKnnSearch(
+    whole = NumpyKnnSearcher(
         metric=DistanceMetric.L2, parameters=NumpySearchParameters(block_size=1024)
     ).search(query, gallery, 2)
     assert np.array_equal(single.gallery_indices, whole.gallery_indices)
@@ -122,7 +122,7 @@ def test_empty_query_yields_an_empty_result(
     float_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     _, gallery = float_descriptors
-    result = NumpyKnnSearch(metric=DistanceMetric.L2).search(
+    result = NumpyKnnSearcher(metric=DistanceMetric.L2).search(
         np.empty((0, SIFT_DIMENSION), dtype=np.float32), gallery, 2
     )
     assert len(result) == 0
@@ -133,7 +133,7 @@ def test_gallery_smaller_than_k_yields_an_empty_result(
     float_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     query, gallery = float_descriptors
-    result = NumpyKnnSearch(metric=DistanceMetric.L2).search(query, gallery[:1], 2)
+    result = NumpyKnnSearcher(metric=DistanceMetric.L2).search(query, gallery[:1], 2)
     assert len(result) == 0
 
 
@@ -268,9 +268,9 @@ def test_mutual_ratio_test_without_the_ratio_test_is_mutual_nearest(
 
 
 def test_cross_check_filter_validates_its_ratio_threshold() -> None:
-    search = MatchingParameters(descriptor_kind=DescriptorKind.FLOAT).build_search()
+    searcher = MatchingParameters(descriptor_kind=DescriptorKind.FLOAT).build_searcher()
     with pytest.raises(ValueError, match="ratio_threshold"):
-        _ = CrossCheckFilter(search=search, ratio_threshold=1.0)
+        _ = CrossCheckFilter(searcher=searcher, ratio_threshold=1.0)
 
 
 def test_cross_check_survives_an_empty_match_set() -> None:
@@ -358,9 +358,9 @@ def test_matcher_accepts_a_side_that_detected_nothing(
     assert nothing.is_empty
     matcher = KeypointMatcher(parameters=MatchingParameters(descriptor_kind=DescriptorKind.BINARY))
     query, gallery = (nothing, detected) if is_query_empty else (detected, nothing)
-    pair = matcher.match(query, gallery)
-    assert pair.matches.is_empty
-    assert (len(pair.query), len(pair.gallery)) == (len(query), len(gallery))
+    matched = matcher.match(query, gallery)
+    assert matched.matches.is_empty
+    assert (len(matched.query), len(matched.gallery)) == (len(query), len(gallery))
 
 
 @pytest.mark.parametrize("method", list(SearchMethod), ids=lambda method: method.value)
@@ -377,8 +377,8 @@ def test_matching_recovers_the_true_homography(
             search=SearchMethodConfig(method),
         )
     )
-    pair = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
-    inliers = pair.filter_outliers(model=GeometricModel.HOMOGRAPHY)
+    matched = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
+    inliers = matched.filter_outliers(model=GeometricModel.HOMOGRAPHY)
     assert len(inliers) >= 50
 
     projected = cv2.perspectiveTransform(
@@ -396,8 +396,8 @@ def test_estimation_returns_a_usable_matrix(
 ) -> None:
     detector = SiftParameters(max_keypoints=600).build_detector()
     matcher = KeypointMatcher(parameters=MatchingParameters(descriptor_kind=DescriptorKind.FLOAT))
-    pair = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
-    estimation = pair.estimate_geometry(model=GeometricModel.HOMOGRAPHY)
+    matched = matcher.match(detector.detect(textured_image), detector.detect(warped_image))
+    estimation = matched.estimate_geometry(model=GeometricModel.HOMOGRAPHY)
     assert estimation.inlier_ratio > 0.5
     normalized = estimation.matrix / estimation.matrix[2, 2]
     expected = true_homography / true_homography[2, 2]
@@ -409,19 +409,19 @@ def test_outlier_filtering_needs_enough_matches(
 ) -> None:
     detector = SiftParameters(max_keypoints=600).build_detector()
     matcher = KeypointMatcher(parameters=MatchingParameters(descriptor_kind=DescriptorKind.FLOAT))
-    pair = matcher.match(detector.detect(textured_image), detector.detect(textured_image))
+    matched = matcher.match(detector.detect(textured_image), detector.detect(textured_image))
     with pytest.raises(ValueError, match="at least 4 correspondences"):
-        pair.top_by_distance(3).filter_outliers(model=GeometricModel.HOMOGRAPHY)
+        matched.top_by_distance(3).filter_outliers(model=GeometricModel.HOMOGRAPHY)
 
 
-def test_matched_pair_rejects_out_of_range_indices(
+def test_matched_detections_rejects_out_of_range_indices(
     textured_image: ImageArray,
 ) -> None:
-    from image_keypoint import MatchedPair
+    from image_keypoint import MatchedDetections
 
     result = SiftParameters().build_detector().detect(textured_image)
     with pytest.raises(ValueError, match="match indices must lie"):
-        MatchedPair(
+        MatchedDetections(
             query=result,
             gallery=result,
             matches=MatchArray(
@@ -432,20 +432,20 @@ def test_matched_pair_rejects_out_of_range_indices(
         )
 
 
-def test_matched_pair_coordinates_are_gathered_by_index(
+def test_matched_detections_coordinates_are_gathered_by_index(
     textured_image: ImageArray,
     warped_image: ImageArray,
 ) -> None:
     detector = SiftParameters(max_keypoints=200).build_detector()
     query, gallery = detector.detect(textured_image), detector.detect(warped_image)
     matcher = KeypointMatcher(parameters=MatchingParameters(descriptor_kind=DescriptorKind.FLOAT))
-    pair = matcher.match(query, gallery)
-    assert pair.query_coordinates.shape == (len(pair), 2)
+    matched = matcher.match(query, gallery)
+    assert matched.query_coordinates.shape == (len(matched), 2)
     assert np.array_equal(
-        pair.query_coordinates,
-        query.keypoints.coordinates[pair.matches.query_indices],
+        matched.query_coordinates,
+        query.keypoints.coordinates[matched.matches.query_indices],
     )
-    assert pair.displacements.shape == (len(pair), 2)
+    assert matched.displacements.shape == (len(matched), 2)
 
 
 def test_empty_descriptors_produce_no_matches() -> None:
@@ -482,10 +482,10 @@ def test_gallery_projection_is_reused_across_blocks(
     binary_descriptors: tuple[np.ndarray, np.ndarray],
 ) -> None:
     query, gallery = binary_descriptors
-    blocked = NumpyKnnSearch(
+    blocked = NumpyKnnSearcher(
         metric=DistanceMetric.HAMMING, parameters=NumpySearchParameters(block_size=7)
     ).search(query, gallery, 2)
-    whole = NumpyKnnSearch(
+    whole = NumpyKnnSearcher(
         metric=DistanceMetric.HAMMING, parameters=NumpySearchParameters(block_size=10_000)
     ).search(query, gallery, 2)
     assert np.array_equal(blocked.gallery_indices, whole.gallery_indices)

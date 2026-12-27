@@ -7,7 +7,7 @@ from ..type_alias import ImageArray
 from .normalizer import ArrayNormalizer
 
 
-class GrayscaleConverter:
+class ChannelConverter:
     """Channel conversions required by single-channel and colour OpenCV backends."""
 
     @staticmethod

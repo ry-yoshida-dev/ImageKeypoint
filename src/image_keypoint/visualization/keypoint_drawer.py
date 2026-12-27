@@ -7,7 +7,7 @@ import numpy as np
 from array_type import Int32Array
 from parameter_validator import ParameterValidator
 
-from ..image_processing import GrayscaleConverter
+from ..image_processing import ChannelConverter
 from ..keypoint_array import KeypointArray
 from ..type_alias import ImageArray
 from .color import Color
@@ -74,7 +74,7 @@ class KeypointDrawer:
         ImageArray
             New three-channel image with the keypoints drawn. The input is not modified.
         """
-        canvas = GrayscaleConverter.to_bgr(image).copy()
+        canvas = ChannelConverter.to_bgr(image).copy()
         if keypoints.is_empty:
             return canvas
         centers = np.rint(keypoints.coordinates).astype(np.int32).tolist()

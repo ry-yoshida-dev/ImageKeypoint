@@ -13,7 +13,7 @@ from .model import GeometricModel
 
 
 @dataclass(frozen=True)
-class OutlierFilter:
+class GeometricModelFitter:
     """
     Robust geometric verification of matched coordinates.
 

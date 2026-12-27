@@ -7,8 +7,8 @@ import numpy as np
 from array_type import Float32Array
 from parameter_validator import ParameterValidator
 
-from ..image_processing import GrayscaleConverter
-from ..matching import MatchedPair
+from ..image_processing import ChannelConverter
+from ..matching import MatchedDetections
 from ..type_alias import ImageArray
 from .color import Color
 from .layout import SideBySideLayout
@@ -20,7 +20,7 @@ DEFAULT_POINT_COLOR = Color(red=255, green=0, blue=0)
 @dataclass(frozen=True)
 class MatchDrawer:
     """
-    Draws the matches of a :class:`MatchedPair` across a side-by-side canvas.
+    Draws the matches of a :class:`MatchedDetections` across a side-by-side canvas.
 
     The two images are composited onto one canvas and the gallery coordinates are
     offset by the layout, so the connecting lines are drawn from arrays without any
@@ -75,7 +75,7 @@ class MatchDrawer:
         self,
         query_image: ImageArray,
         gallery_image: ImageArray,
-        pair: MatchedPair,
+        matched: MatchedDetections,
     ) -> ImageArray:
         """
         Composite two images and connect their matched keypoints.
@@ -86,7 +86,7 @@ class MatchDrawer:
             Image the query detections came from.
         gallery_image : ImageArray
             Image the gallery detections came from.
-        pair : MatchedPair
+        matched : MatchedDetections
             Matches to draw, in the two images' own coordinates.
 
         Returns
@@ -95,7 +95,7 @@ class MatchDrawer:
             New three-channel canvas holding both images and the drawn matches.
         """
         canvas, offset = self._compose(query_image, gallery_image)
-        drawn = pair if self.max_matches is None else pair.top_by_distance(self.max_matches)
+        drawn = matched if self.max_matches is None else matched.top_by_distance(self.max_matches)
         starts = np.rint(drawn.query_coordinates).astype(np.int32).tolist()
         ends = np.rint(drawn.gallery_coordinates + offset).astype(np.int32).tolist()
         for start, end in zip(starts, ends, strict=True):
@@ -128,8 +128,8 @@ class MatchDrawer:
             Canvas holding both images, and the ``(dx, dy)`` to add to gallery
             coordinates.
         """
-        query_canvas = GrayscaleConverter.to_bgr(query_image)
-        gallery_canvas = GrayscaleConverter.to_bgr(gallery_image)
+        query_canvas = ChannelConverter.to_bgr(query_image)
+        gallery_canvas = ChannelConverter.to_bgr(gallery_image)
         query_height, query_width = query_canvas.shape[:2]
         gallery_height, gallery_width = gallery_canvas.shape[:2]
 

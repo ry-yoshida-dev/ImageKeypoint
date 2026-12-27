@@ -10,7 +10,7 @@ from ...method import SearchMethod
 from ...parameter import SearchParameters
 
 if TYPE_CHECKING:
-    from .search import NumpyKnnSearch
+    from .searcher import NumpyKnnSearcher
 
 DEFAULT_BLOCK_SIZE = 2048
 
@@ -34,9 +34,9 @@ class NumpySearchParameters(SearchParameters, method=SearchMethod.NUMPY):
             raise ValueError(f"block_size must be at least 1, got {self.block_size}")
 
     @override
-    def build_search(self, metric: DistanceMetric) -> NumpyKnnSearch:
+    def build_searcher(self, metric: DistanceMetric) -> NumpyKnnSearcher:
         """
-        Build the NumPy search these parameters configure.
+        Build the NumPy searcher these parameters configure.
 
         Parameters
         ----------
@@ -45,9 +45,9 @@ class NumpySearchParameters(SearchParameters, method=SearchMethod.NUMPY):
 
         Returns
         -------
-        NumpyKnnSearch
-            The search.
+        NumpyKnnSearcher
+            The searcher.
         """
-        from .search import NumpyKnnSearch
+        from .searcher import NumpyKnnSearcher
 
-        return NumpyKnnSearch(metric=metric, parameters=self)
+        return NumpyKnnSearcher(metric=metric, parameters=self)

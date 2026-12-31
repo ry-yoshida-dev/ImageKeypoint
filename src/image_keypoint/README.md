@@ -23,7 +23,7 @@ package itself loads without PyTorch.
 | [`matching/`](./matching/README.md) | Nearest-descriptor search, match filtering and geometric verification |
 | [`flow/`](./flow/README.md) | Dense and sparse optical flow |
 | [`visualization/`](./visualization/README.md) | Drawing helpers for keypoints, matches and flow |
-| [`learned/`](./learned/README.md) | Published weights of the learned detectors and matchers |
+| [`weights/`](./weights/README.md) | Published weights of the learned detectors and matchers |
 | [`learned_extra.py`](./learned_extra.py) | `LearnedExtra`, the optional packages the learned methods need |
 
 ## Examples

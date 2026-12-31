@@ -4,8 +4,8 @@ from dataclasses import dataclass, field
 
 import torch.nn.functional as F
 
-from .....learned import WeightsLoader
 from .....type_alias import ImageArray
+from .....weights import WeightsLoader
 from ..detector import LearnedDetector
 from ..features import NetworkFeatures
 from ..network_input import NetworkInput

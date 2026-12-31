@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from .....learned import WeightsLoader
 from .....type_alias import ImageArray
+from .....weights import WeightsLoader
 from ..detector import LearnedDetector
 from ..features import NetworkFeatures
 from ..network_input import NetworkInput

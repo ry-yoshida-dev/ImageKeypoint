@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 import torch
 
-from .....learned import LomaWeights, WeightsLoader
+from .....weights import LomaWeights, WeightsLoader
 from ...image_features import ImageFeatures
 from ...matcher import LearnedMatcher
 from ...network import MutualMatches

@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 import torch
 
-from .....learned import WeightsLoader
+from .....weights import WeightsLoader
 from ...image_features import ImageFeatures
 from ...matcher import LearnedMatcher
 from ...network import MutualMatches

@@ -30,10 +30,10 @@ from image_keypoint import (
     SiftDescriptorNormalization,
     SiftParameters,
 )
-from image_keypoint.learned import WeightsLoader
 from image_keypoint.matching.learned.methods.light_glue.network import LightGlueNetwork
 from image_keypoint.matching.learned.methods.loma.network import LomaNetwork
 from image_keypoint.matching.learned.network import MutualMatches
+from image_keypoint.weights import WeightsLoader
 
 
 @pytest.fixture

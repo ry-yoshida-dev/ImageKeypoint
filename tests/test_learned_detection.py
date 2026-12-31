@@ -27,7 +27,7 @@ from image_keypoint.detection.methods.learned.dad.network import DadNetwork
 from image_keypoint.detection.methods.learned.disk.network import DiskNetwork
 from image_keypoint.detection.methods.learned.network_input import NetworkInput
 from image_keypoint.detection.methods.learned.score_map import ScoreMap
-from image_keypoint.learned import WeightsLoader
+from image_keypoint.weights import WeightsLoader
 
 
 @pytest.fixture

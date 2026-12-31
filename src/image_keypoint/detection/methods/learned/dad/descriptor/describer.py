@@ -6,8 +6,8 @@ import torch
 import torch.nn.functional as F
 from inference_engine import TorchDevicePlacement
 
-from ......learned import LomaWeights, WeightsLoader
 from ......type_alias import ImageArray
+from ......weights import LomaWeights, WeightsLoader
 from ...network_input import NetworkInput
 from .model import DedodeModel
 from .network import DedodeNetwork

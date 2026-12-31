@@ -458,7 +458,7 @@ def test_empty_descriptors_produce_no_matches() -> None:
     assert np.isnan(matches.mean_distance)
 
 
-def test_nearest_indices_matches_a_full_sort() -> None:
+def test_top_by_distance_matches_a_full_sort() -> None:
     rng = np.random.default_rng(9)
     matches = MatchArray(
         query_indices=np.arange(300, dtype=np.int32),
@@ -466,16 +466,18 @@ def test_nearest_indices_matches_a_full_sort() -> None:
         distances=rng.random(300).astype(np.float32),
     )
     expected = np.argsort(matches.distances, kind="stable")[:25]
-    assert matches.nearest_indices(25).tolist() == expected.tolist()
+    assert matches.top_by_distance(25).query_indices.tolist() == (
+        matches.query_indices[expected].tolist()
+    )
 
 
-def test_nearest_indices_breaks_ties_towards_the_lower_row() -> None:
+def test_top_by_distance_breaks_ties_towards_the_lower_row() -> None:
     matches = MatchArray(
         query_indices=np.arange(5, dtype=np.int32),
         gallery_indices=np.arange(5, dtype=np.int32),
         distances=np.full(5, 2.0, dtype=np.float32),
     )
-    assert matches.nearest_indices(3).tolist() == [0, 1, 2]
+    assert matches.top_by_distance(3).query_indices.tolist() == [0, 1, 2]
 
 
 def test_gallery_projection_is_reused_across_blocks(

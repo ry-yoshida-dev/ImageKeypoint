@@ -7,7 +7,6 @@ import numpy as np
 from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
 from .keypoint import UNKNOWN_ATTRIBUTE, UNKNOWN_INDEX, Keypoint
-from .lowest_value_selector import LowestValueSelector
 from .read_only_view import read_only_view
 from .type_alias import MaskArray, Selector
 
@@ -618,12 +617,41 @@ class KeypointArray:
             raise ValueError(f"count must not be negative, got {count}")
         penalties = -self._ranking_scores()
         if is_kept is None:
-            return LowestValueSelector.lowest(penalties, min(count, self.count))
+            return self._smallest_indices(penalties, count)
         if is_kept.shape != (self.count,):
             raise ValueError(f"is_kept must have shape ({self.count},), got {is_kept.shape}")
         candidates: IndexArray = np.flatnonzero(is_kept)
-        available = min(count, int(candidates.shape[0]))
-        return candidates[LowestValueSelector.lowest(penalties[candidates], available)]
+        return candidates[self._smallest_indices(penalties[candidates], count)]
+
+    @staticmethod
+    def _smallest_indices(values: Float32Array, count: int) -> IndexArray:
+        """
+        Rows of the smallest values, without ordering the rest of the column.
+
+        The cut can fall inside a run of equal values, and a stable order keeps the lowest
+        rows of that run, so rows below the cut-off and rows on it are taken separately.
+
+        Parameters
+        ----------
+        values : Float32Array
+            Column to rank, with shape ``(N,)`` and no ``nan``.
+        count : int
+            Number of rows to return, not negative.
+
+        Returns
+        -------
+        IndexArray
+            Identical to ``np.argsort(values, kind="stable")[:count]``.
+        """
+        if count == 0:
+            return np.empty(0, dtype=np.intp)
+        if count >= values.shape[0]:
+            return np.argsort(values, kind="stable")
+        cutoff = np.partition(values, count - 1)[count - 1]
+        below: IndexArray = np.flatnonzero(values < cutoff)
+        tied: IndexArray = np.flatnonzero(values == cutoff)
+        ordered_below: IndexArray = below[np.argsort(values[below], kind="stable")]
+        return np.concatenate((ordered_below, tied[: count - below.shape[0]]))
 
     def _ranking_scores(self) -> Float32Array:
         """

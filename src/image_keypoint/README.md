@@ -3,10 +3,10 @@
 ## Overview
 
 The package root holds the algorithm-independent value types: `KeypointArray`, the
-single-record `Keypoint`, the array aliases, `LowestValueSelector` and `read_only_view`. Every
-public name is re-exported here, so `from image_keypoint import KeypointMatcher` is the
-intended import style. The learned methods are imported when they are first used, so the
-package itself loads without PyTorch.
+single-record `Keypoint` and the array aliases. Every public name is re-exported here, so
+`from image_keypoint import KeypointMatcher` is the intended import style.
+`read_only_view` is an internal helper. The learned methods are imported when they are first
+used, so the package itself loads without PyTorch.
 
 ## Components
 
@@ -14,7 +14,6 @@ package itself loads without PyTorch.
 | --------- | ----------- |
 | [`keypoint_array.py`](./keypoint_array.py) | `KeypointArray`, a batch of keypoints held as parallel columns |
 | [`keypoint.py`](./keypoint.py) | `Keypoint`, one record, returned by integer indexing |
-| [`lowest_value_selector.py`](./lowest_value_selector.py) | `LowestValueSelector`, the `count` smallest values of a column without sorting the rest |
 | [`read_only_view.py`](./read_only_view.py) | `read_only_view`, the read-only view every value type stores its columns as |
 | [`type_alias.py`](./type_alias.py) | Domain-specific aliases (images, masks, descriptors, selectors); dtype aliases come from `array_type` |
 | [`descriptor/`](./descriptor/README.md) | `DescriptorKind` and the `DistanceMetric` it implies |

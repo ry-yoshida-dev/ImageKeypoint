@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
-from ..lowest_value_selector import LowestValueSelector
 from ..read_only_view import read_only_view
 from ..type_alias import Selector
 
@@ -169,36 +168,7 @@ class MatchArray:
         """
         if count < 0:
             raise ValueError(f"count must not be negative, got {count}")
-        if count >= self.count:
-            return self.sorted_by_distance()
-        return self.select(self.nearest_indices(count))
-
-    def nearest_indices(self, count: int) -> IndexArray:
-        """
-        Rows of the closest matches.
-
-        Only the requested rows are ordered, so the cost is linear in ``M`` plus a sort
-        of ``count`` entries rather than a full sort.
-
-        Parameters
-        ----------
-        count : int
-            Number of rows to return. The result is shorter when fewer rows exist.
-
-        Returns
-        -------
-        IndexArray
-            At most ``count`` row indices, ordered by ascending distance with ties
-            broken towards the lower row index.
-
-        Raises
-        ------
-        ValueError
-            If ``count`` is negative.
-        """
-        if count < 0:
-            raise ValueError(f"count must not be negative, got {count}")
-        return LowestValueSelector.lowest(self.distances, min(count, self.count))
+        return self.select(np.argsort(self.distances, kind="stable")[:count])
 
     def filtered_by_distance(self, max_distance: float) -> MatchArray:
         """

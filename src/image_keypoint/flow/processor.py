@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from ..image_processing import ImageScaler, ImageValidator
+from ..image_processing import ArrayNormalizer, ImageValidator
 from ..type_alias import ImageArray, MaskArray
 from .parameter import FlowParameters
 from .prepared_frames import PreparedFrames
@@ -31,18 +31,6 @@ class FlowProcessor[ParametersT: FlowParameters](ABC):
     """
 
     parameters: ParametersT
-
-    @property
-    def image_scaler(self) -> ImageScaler:
-        """
-        Scaler mapping between input and working resolution.
-
-        Returns
-        -------
-        ImageScaler
-            Scaler taken from the parameters.
-        """
-        return self.parameters.image_scaler
 
     def validate(
         self,
@@ -111,10 +99,10 @@ class FlowProcessor[ParametersT: FlowParameters](ABC):
         """
         self.validate(source_image, target_image, mask)
         height, width = source_image.shape[:2]
-        scaler = self.image_scaler
+        resizer = self.parameters.image_resizer
         return PreparedFrames(
-            source=scaler.scale_image(source_image),
-            target=scaler.scale_image(target_image),
+            source=ArrayNormalizer.to_image(resizer.resize(source_image)),
+            target=ArrayNormalizer.to_image(resizer.resize(target_image)),
             original_height=height,
             original_width=width,
         )

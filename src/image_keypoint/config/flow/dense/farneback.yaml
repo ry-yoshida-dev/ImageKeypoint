@@ -1,5 +1,5 @@
 scale_factor: 1.0
-interpolation: linear
+interpolation: bilinear
 pyramid_scale: 0.5
 level_count: 3
 window_size: 15

@@ -3,9 +3,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 
+import numpy as np
 from array_type import UInt8Array
+from image_tools import Interpolation
 
-from ..image_processing import ImageScaler, ImageValidator
+from ..image_processing import ArrayNormalizer, ImageValidator
 from ..type_alias import ImageArray, MaskArray
 from .method import DetectionMethod
 from .parameter import DetectionParameters
@@ -46,18 +48,6 @@ class Detector[ParametersT: DetectionParameters](ABC):
         """
         return self.parameters.method
 
-    @property
-    def image_scaler(self) -> ImageScaler:
-        """
-        Scaler mapping between input and working resolution.
-
-        Returns
-        -------
-        ImageScaler
-            Scaler taken from the parameters.
-        """
-        return self.parameters.image_scaler
-
     def detect(
         self,
         image: ImageArray,
@@ -94,13 +84,33 @@ class Detector[ParametersT: DetectionParameters](ABC):
         if mask is not None:
             ImageValidator.validate_mask(mask, (height, width))
 
-        scaler = self.image_scaler
-        working_mask = None if mask is None else scaler.scale_mask(mask)
-        result = self._detect_prepared(scaler.scale_image(image), working_mask)
-        result = result.scaled(scaler.inverse_scale_factor)
+        working_image = ArrayNormalizer.to_image(self.parameters.image_resizer.resize(image))
+        working_mask = None if mask is None else self._prepare_mask(mask)
+        result = self._detect_prepared(working_image, working_mask)
+        result = result.scaled(1.0 / self.parameters.scale_factor)
         return replace(
             self._apply_mask_and_cap(result, mask), image_shape=(int(height), int(width))
         )
+
+    def _prepare_mask(self, mask: MaskArray) -> UInt8Array:
+        """
+        Bring a mask to the working resolution and to the values OpenCV expects.
+
+        Parameters
+        ----------
+        mask : MaskArray
+            Mask with shape ``(H, W)`` in input-image coordinates.
+
+        Returns
+        -------
+        UInt8Array
+            Mask with values ``0`` or ``255``, resized with nearest-neighbour sampling so
+            that it stays binary.
+        """
+        # Viewing the comparison as uint8 avoids the int64 intermediate of np.where.
+        binary_mask: UInt8Array = (mask != 0).view(np.uint8) * np.uint8(255)
+        resizer = replace(self.parameters.image_resizer, interpolation=Interpolation.NEAREST)
+        return ArrayNormalizer.to_uint8(resizer.resize(binary_mask))
 
     def _apply_mask_and_cap(
         self,
@@ -150,10 +160,10 @@ class Detector[ParametersT: DetectionParameters](ABC):
         Parameters
         ----------
         image : ImageArray
-            Working image produced by ``image_scaler.scale_image``.
+            Image at the working resolution.
         mask : UInt8Array | None
-            Working mask produced by ``image_scaler.scale_mask``, with values ``0`` or
-            ``255``. Implementations may pass it to their OpenCV backend or ignore it;
+            Mask at the working resolution, with values ``0`` or ``255``. Implementations may
+            pass it to their OpenCV backend or ignore it;
             :meth:`detect` applies the mask again at the input resolution either way.
 
         Returns

@@ -29,7 +29,7 @@ Python 3.12 or newer.
 pip install .
 ```
 
-The learned detectors and matchers need PyTorch and are an optional extra. From a checkout:
+The learned detectors and matchers need more packages, which are an optional extra. From a checkout:
 
 ```bash
 uv sync --extra learned

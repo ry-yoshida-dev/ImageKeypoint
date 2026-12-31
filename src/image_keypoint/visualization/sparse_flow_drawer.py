@@ -4,10 +4,10 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+from image_tools import ChannelConverter
 from parameter_validator import ParameterValidator
 
 from ..flow import SparseFlowResult
-from ..image_processing import ChannelConverter
 from ..type_alias import ImageArray
 from .color import Color
 

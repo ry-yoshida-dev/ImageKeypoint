@@ -7,9 +7,10 @@ from typing import cast
 import cv2
 import numpy as np
 from array_type import Float32Array
+from image_tools import ChannelConverter
 
 from ...detection import KeypointDetector
-from ...image_processing import ArrayNormalizer, ChannelConverter
+from ...image_processing import ArrayNormalizer
 from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .algorithm import SparseFlowAlgorithm
@@ -94,13 +95,13 @@ class SparseFlowProcessor(FlowProcessor[SparseFlowParameters]):
             return SparseFlowResult.empty()
 
         frames = self.prepare(source_image, target_image, mask)
-        scaler = self.image_scaler
+        scale_factor = self.parameters.scale_factor
         tracked = self._track(
             frames.source,
             frames.target,
-            origin_coordinates * np.float32(scaler.scale_factor),
+            origin_coordinates * np.float32(scale_factor),
         )
-        return tracked.scaled(scaler.inverse_scale_factor)
+        return tracked.scaled(1.0 / scale_factor)
 
     def _resolve_source_coordinates(
         self,

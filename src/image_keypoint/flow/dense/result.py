@@ -6,8 +6,9 @@ from functools import cached_property
 import cv2
 import numpy as np
 from array_type import BoolArray, Float32Array
+from image_tools import ImageSize, Interpolation
 
-from ...image_processing import ArrayNormalizer, Interpolation
+from ...image_processing import ArrayNormalizer
 from ...read_only_view import read_only_view
 from .cartesian import FlowCartesian
 from .polar import FlowPolar
@@ -255,7 +256,7 @@ class DenseFlowResult:
         self,
         height: int,
         width: int,
-        interpolation: Interpolation = Interpolation.LINEAR,
+        interpolation: Interpolation = Interpolation.BILINEAR,
     ) -> DenseFlowResult:
         """
         Resample the field to another resolution, rescaling the vectors to match.
@@ -284,17 +285,10 @@ class DenseFlowResult:
         ValueError
             If either target dimension is not positive.
         """
-        if height <= 0 or width <= 0:
-            raise ValueError(f"height and width must be positive, got {(height, width)}")
+        size = ImageSize(width=width, height=height)
         if (height, width) == (self.height, self.width):
             return self
-        resampled = ArrayNormalizer.to_float32(
-            cv2.resize(
-                self.flow,
-                (width, height),
-                interpolation=interpolation.cv2_flag,
-            )
-        )
+        resampled = ArrayNormalizer.to_float32(interpolation.resample(self.flow, size))
         resampled[:, :, 0] *= np.float32(width / self.width)
         resampled[:, :, 1] *= np.float32(height / self.height)
         return DenseFlowResult(flow=resampled)

@@ -1,5 +1,5 @@
 scale_factor: 1.0
-interpolation: linear
+interpolation: bilinear
 algorithm: pyramidal_lucas_kanade
 window_size: 21
 level_count: 3
@@ -10,7 +10,7 @@ detection:
   method: ShiTomasi
   parameters:
     scale_factor: 1.0
-    interpolation: linear
+    interpolation: bilinear
     max_keypoints: null
     block_size: 3
     aperture_size: 3

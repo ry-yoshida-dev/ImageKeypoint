@@ -4,6 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import numpy as np
 import pytest
+from image_tools import FixedScaleResizer, Interpolation
 
 from image_keypoint import (
     AgastParameters,
@@ -314,9 +315,11 @@ def test_parameters_reject_mutation() -> None:
         parameters.scale_factor = 0.25  # type: ignore[misc]
 
 
-def test_image_scaler_follows_the_settings_it_is_derived_from() -> None:
-    assert SiftParameters(scale_factor=0.5).image_scaler.scale_factor == 0.5
-    assert SiftParameters().image_scaler.is_identity
+def test_image_resizer_follows_the_settings_it_is_derived_from() -> None:
+    parameters = SiftParameters(scale_factor=0.5, interpolation=Interpolation.AREA)
+    assert parameters.image_resizer == FixedScaleResizer(
+        scale=0.5, interpolation=Interpolation.AREA
+    )
 
 
 def test_equal_configurations_compare_equal_and_hash() -> None:

@@ -8,12 +8,11 @@ class LearnedExtra:
     """
     The optional dependencies of the learned detectors and matchers.
 
-    The rest of the package runs on OpenCV and NumPy alone, so these packages are only
-    looked for when a learned method is used.
+    The rest of the package runs without them, so they are only looked for when a learned
+    method is used. PyTorch is not among them, as ImageTools always installs it.
     """
 
     MODULES: ClassVar[tuple[str, ...]] = (
-        "torch",
         "torchvision",
         "inference_engine",
         "model_downloader",

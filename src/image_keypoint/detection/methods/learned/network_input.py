@@ -5,9 +5,9 @@ from dataclasses import dataclass
 import torch
 import torch.nn.functional as F
 from array_type import UInt8Array
+from image_tools import ChannelConverter
 from inference_engine import HostUploader, TorchDevicePlacement
 
-from ....image_processing import ChannelConverter
 from ....type_alias import ImageArray
 
 

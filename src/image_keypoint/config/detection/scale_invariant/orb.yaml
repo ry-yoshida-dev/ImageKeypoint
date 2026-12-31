@@ -1,7 +1,7 @@
 method: ORB
 parameters:
   scale_factor: 1.0
-  interpolation: linear
+  interpolation: bilinear
   max_keypoints: null
   is_brief_applied: false
   brief_descriptor_bytes: 32

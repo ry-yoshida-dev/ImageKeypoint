@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import TYPE_CHECKING, ClassVar
 
+from image_tools import FixedScaleResizer, Interpolation
 from parameter_validator import ParameterValidator
 
-from ..image_processing import ImageScaler, Interpolation
 from ..learned_extra import LearnedExtra
 from .method import DetectionMethod
 
@@ -51,7 +51,7 @@ class DetectionParameters(ABC):
     _types: ClassVar[dict[DetectionMethod, type[DetectionParameters]]] = {}
 
     scale_factor: float = 1.0
-    interpolation: Interpolation = Interpolation.LINEAR
+    interpolation: Interpolation = Interpolation.BILINEAR
     max_keypoints: int | None = None
 
     def __init_subclass__(cls, *, method: DetectionMethod | None = None) -> None:
@@ -99,23 +99,16 @@ class DetectionParameters(ABC):
         return DetectionParameters._types[method]
 
     @property
-    def image_scaler(self) -> ImageScaler:
+    def image_resizer(self) -> FixedScaleResizer:
         """
-        Scaler mapping between input and working resolution.
-
-        Derived from ``scale_factor`` and ``interpolation`` on every read rather than
-        built once, so that it cannot be left describing settings the instance no longer
-        holds. Building one is two field assignments and a comparison.
+        Resizer from the input to the working resolution.
 
         Returns
         -------
-        ImageScaler
-            Scaler for this configuration.
+        FixedScaleResizer
+            Resizer of ``scale_factor`` and ``interpolation``.
         """
-        return ImageScaler(
-            scale_factor=self.scale_factor,
-            interpolation=self.interpolation,
-        )
+        return FixedScaleResizer(scale=self.scale_factor, interpolation=self.interpolation)
 
     @abstractmethod
     def build_detector(self) -> KeypointDetector:

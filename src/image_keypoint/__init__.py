@@ -51,10 +51,7 @@ from .flow import (
 )
 from .image_processing import (
     ArrayNormalizer,
-    ChannelConverter,
-    ImageScaler,
     ImageValidator,
-    Interpolation,
 )
 from .keypoint import Keypoint
 from .keypoint_array import KeypointArray
@@ -148,7 +145,6 @@ __all__ = [
     "BriskParameters",
     "BruteForceKnnSearcher",
     "BruteForceSearchParameters",
-    "ChannelConverter",
     "Color",
     "CornerResponseDetector",
     "CornerResponseParameters",
@@ -192,11 +188,9 @@ __all__ = [
     "HarrisDetector",
     "HarrisParameters",
     "ImageArray",
-    "ImageScaler",
     "ImageValidator",
     "IndexArray",
     "Int32Array",
-    "Interpolation",
     "KazeParameters",
     "Keypoint",
     "KeypointArray",

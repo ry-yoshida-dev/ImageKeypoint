@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from image_tools import FixedScaleResizer, Interpolation
 from parameter_validator import ParameterValidator
-
-from ..image_processing import ImageScaler, Interpolation
 
 
 @dataclass(frozen=True)
@@ -24,7 +23,7 @@ class FlowParameters:
     """
 
     scale_factor: float = 1.0
-    interpolation: Interpolation = Interpolation.LINEAR
+    interpolation: Interpolation = Interpolation.BILINEAR
 
     def __post_init__(self) -> None:
         ParameterValidator.require_finite_numbers(scale_factor=self.scale_factor)
@@ -33,20 +32,13 @@ class FlowParameters:
             raise ValueError(f"scale_factor must be positive, got {self.scale_factor}")
 
     @property
-    def image_scaler(self) -> ImageScaler:
+    def image_resizer(self) -> FixedScaleResizer:
         """
-        Scaler mapping between input and working resolution.
-
-        Derived from ``scale_factor`` and ``interpolation`` on every read rather than
-        built once, so that it cannot be left describing settings the instance no longer
-        holds.
+        Resizer from the input to the working resolution.
 
         Returns
         -------
-        ImageScaler
-            Scaler for this configuration.
+        FixedScaleResizer
+            Resizer of ``scale_factor`` and ``interpolation``.
         """
-        return ImageScaler(
-            scale_factor=self.scale_factor,
-            interpolation=self.interpolation,
-        )
+        return FixedScaleResizer(scale=self.scale_factor, interpolation=self.interpolation)

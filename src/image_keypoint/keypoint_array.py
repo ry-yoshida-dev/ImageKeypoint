@@ -375,7 +375,7 @@ class KeypointArray:
         ----------
         factor : float
             Multiplier applied to ``coordinates`` and ``sizes``. Pass
-            ``ImageScaler.inverse_scale_factor`` to map detections from a downscaled
+            the inverse of ``scale_factor`` to map detections from a downscaled
             working image back to the input resolution.
 
         Returns

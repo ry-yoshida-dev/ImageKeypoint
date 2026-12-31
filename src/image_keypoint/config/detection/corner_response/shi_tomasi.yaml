@@ -1,7 +1,7 @@
 method: ShiTomasi
 parameters:
   scale_factor: 1.0
-  interpolation: linear
+  interpolation: bilinear
   max_keypoints: null
   block_size: 3
   aperture_size: 3

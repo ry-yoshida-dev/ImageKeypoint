@@ -5,9 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from array_type import Int32Array
+from image_tools import ChannelConverter
 from parameter_validator import ParameterValidator
 
-from ..image_processing import ChannelConverter
 from ..keypoint_array import KeypointArray
 from ..type_alias import ImageArray
 from .color import Color

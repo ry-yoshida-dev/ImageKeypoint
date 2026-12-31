@@ -316,7 +316,7 @@ class SparseFlowResult:
         ----------
         factor : float
             Multiplier applied to both coordinate blocks. Pass
-            ``ImageScaler.inverse_scale_factor`` to map a result computed on downscaled
+            the inverse of ``scale_factor`` to map a result computed on downscaled
             frames back to the input resolution.
 
         Returns

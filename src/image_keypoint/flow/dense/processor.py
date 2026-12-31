@@ -5,8 +5,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from array_type import Float32Array
+from image_tools import ChannelConverter
 
-from ...image_processing import ArrayNormalizer, ChannelConverter
+from ...image_processing import ArrayNormalizer
 from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .parameter import FarnebackParameters

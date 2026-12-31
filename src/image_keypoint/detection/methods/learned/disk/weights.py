@@ -18,11 +18,13 @@ _DIRECTORY = (
 def _weights(name: str, filename: str, sha256: str) -> ModelWeights:
     return ModelWeights(
         name=name,
-        file=RemoteFile(
-            filename=filename,
-            sources=(UrlSource(url=f"{_DIRECTORY}/{filename}"),),
-            sha256=sha256,
-            size_bytes=4375832,
+        files=(
+            RemoteFile(
+                filename=filename,
+                sources=(UrlSource(url=f"{_DIRECTORY}/{filename}"),),
+                sha256=sha256,
+                size_bytes=4375832,
+            ),
         ),
         weight_format=WeightFormat.PICKLE,
         weights_license=License.APACHE_2_0,

@@ -18,11 +18,13 @@ def _weights(name: str, filename: str, sha256: str, size_bytes: int) -> ModelWei
     url = f"https://github.com/davnords/storage/releases/download/loma/{filename}"
     return ModelWeights(
         name=name,
-        file=RemoteFile(
-            filename=filename,
-            sources=(UrlSource(url=url),),
-            sha256=sha256,
-            size_bytes=size_bytes,
+        files=(
+            RemoteFile(
+                filename=filename,
+                sources=(UrlSource(url=url),),
+                sha256=sha256,
+                size_bytes=size_bytes,
+            ),
         ),
         weight_format=WeightFormat.PICKLE,
         weights_license=License.MIT,

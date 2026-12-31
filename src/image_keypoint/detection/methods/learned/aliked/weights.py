@@ -19,11 +19,13 @@ _DIRECTORY = (
 def _weights(name: str, sha256: str, size_bytes: int) -> ModelWeights:
     return ModelWeights(
         name=name,
-        file=RemoteFile(
-            filename=f"{name}.pth",
-            sources=(UrlSource(url=f"{_DIRECTORY}/{name}.pth"),),
-            sha256=sha256,
-            size_bytes=size_bytes,
+        files=(
+            RemoteFile(
+                filename=f"{name}.pth",
+                sources=(UrlSource(url=f"{_DIRECTORY}/{name}.pth"),),
+                sha256=sha256,
+                size_bytes=size_bytes,
+            ),
         ),
         weight_format=WeightFormat.PICKLE,
         weights_license=License.BSD_3_CLAUSE,

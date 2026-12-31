@@ -16,11 +16,13 @@ def _weights(name: str, sha256: str, size_bytes: int) -> ModelWeights:
     url = f"https://github.com/cvg/LightGlue/releases/download/v0.1_arxiv/{name}.pth"
     return ModelWeights(
         name=name,
-        file=RemoteFile(
-            filename=f"{name}.pth",
-            sources=(UrlSource(url=url),),
-            sha256=sha256,
-            size_bytes=size_bytes,
+        files=(
+            RemoteFile(
+                filename=f"{name}.pth",
+                sources=(UrlSource(url=url),),
+                sha256=sha256,
+                size_bytes=size_bytes,
+            ),
         ),
         weight_format=WeightFormat.PICKLE,
         weights_license=License.APACHE_2_0,

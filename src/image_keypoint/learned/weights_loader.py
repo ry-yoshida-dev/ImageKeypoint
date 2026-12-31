@@ -61,7 +61,7 @@ class WeightsLoader:
             If no parameter starts with ``prefix``.
         """
         if local_path is None:
-            path = self.downloader.download(weights).path
+            path = self.downloader.download(weights).weights_path
         else:
             path = Path(local_path).expanduser()
         state = StateDictLoader(

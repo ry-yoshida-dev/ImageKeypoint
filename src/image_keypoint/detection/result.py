@@ -32,13 +32,20 @@ class DetectionResult:
     descriptors : DescriptorArray | None
         Descriptor rows with shape ``(N, D)``, aligned with ``keypoints`` by row, or
         ``None`` when the detector computes no descriptors.
+    image_shape : tuple[int, int] | None
+        ``(height, width)`` of the image the coordinates lie in, as NumPy orders an image
+        shape, or ``None`` when it is not known. Learned matchers need it, as they read
+        positions relative to the image. Every detector of this package sets it.
     """
 
     method: DetectionMethod
     keypoints: KeypointArray
     descriptors: DescriptorArray | None
+    image_shape: tuple[int, int] | None = None
 
     def __post_init__(self) -> None:
+        if self.image_shape is not None and min(self.image_shape) <= 0:
+            raise ValueError(f"image_shape must be positive, got {self.image_shape}")
         if self.descriptors is None:
             return
         if self.descriptors.ndim != 2:
@@ -149,6 +156,7 @@ class DetectionResult:
             method=self.method,
             keypoints=self.keypoints.select(selector),
             descriptors=None if self.descriptors is None else self.descriptors[selector],
+            image_shape=self.image_shape,
         )
 
     def scaled(self, factor: float) -> DetectionResult:
@@ -158,7 +166,8 @@ class DetectionResult:
         Parameters
         ----------
         factor : float
-            Multiplier applied to the geometry. Descriptors are unaffected.
+            Multiplier applied to the geometry, ``image_shape`` included. Descriptors are
+            unaffected.
 
         Returns
         -------
@@ -172,10 +181,15 @@ class DetectionResult:
         """
         if factor == 1.0:
             return self
+        image_shape: tuple[int, int] | None = None
+        if self.image_shape is not None:
+            height, width = self.image_shape
+            image_shape = (max(1, round(height * factor)), max(1, round(width * factor)))
         return DetectionResult(
             method=self.method,
             keypoints=self.keypoints.scaled(factor),
             descriptors=self.descriptors,
+            image_shape=image_shape,
         )
 
     def filtered_by_mask(self, mask: MaskArray) -> DetectionResult:

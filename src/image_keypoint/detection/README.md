@@ -17,7 +17,7 @@ its parameters, as a config section does.
 | [`parameter.py`](./parameter.py) | `DetectionParameters`, the abstract settings every method shares, and the registry of parameter classes |
 | [`detector.py`](./detector.py) | `Detector`, the base class owning scaling, masking and the keypoint cap |
 | [`protocol.py`](./protocol.py) | `KeypointDetector`, the structural type consumers accept |
-| [`result.py`](./result.py) | `DetectionResult`, the single result type for every detector |
+| [`result.py`](./result.py) | `DetectionResult`, the single result type for every detector, with the shape of the image it came from |
 | [`feature2d/`](./feature2d/README.md) | The detector for the methods OpenCV drives through `cv2.Feature2D` |
 | [`methods/`](./methods/README.md) | The parameter classes of every method, grouped by family |
 

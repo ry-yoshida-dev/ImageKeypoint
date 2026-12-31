@@ -341,3 +341,13 @@ def test_detections_are_read_only(textured_image: ImageArray) -> None:
     assert result.descriptors is not None
     with pytest.raises(ValueError, match="read-only"):
         result.descriptors[0, 0] = 0
+
+
+def test_a_result_carries_the_shape_of_its_image(textured_image: ImageArray) -> None:
+    result = OrbParameters(scale_factor=0.5).build_detector().detect(textured_image)
+    assert result.image_shape == textured_image.shape
+    assert result.top_by_response(3).image_shape == textured_image.shape
+    height, width = textured_image.shape
+    assert result.scaled(2.0).image_shape == (2 * height, 2 * width)
+    with pytest.raises(ValueError, match="image_shape"):
+        _ = DetectionResult(result.method, result.keypoints, result.descriptors, (0, 10))

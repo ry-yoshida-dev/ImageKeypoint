@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from array_type import UInt8Array
 
@@ -80,7 +80,8 @@ class Detector[ParametersT: DetectionParameters](ABC):
             Keypoints in input-image coordinates, with descriptors when the method
             provides them. They arrive in the order the backend reported them, or
             ordered by descending response when ``max_keypoints`` is set — a cap is
-            answered by ranking, and the ranking is kept rather than undone.
+            answered by ranking, and the ranking is kept rather than undone. The result
+            carries the shape of ``image``.
 
         Raises
         ------
@@ -97,7 +98,9 @@ class Detector[ParametersT: DetectionParameters](ABC):
         working_mask = None if mask is None else scaler.scale_mask(mask)
         result = self._detect_prepared(scaler.scale_image(image), working_mask)
         result = result.scaled(scaler.inverse_scale_factor)
-        return self._apply_mask_and_cap(result, mask)
+        return replace(
+            self._apply_mask_and_cap(result, mask), image_shape=(int(height), int(width))
+        )
 
     def _apply_mask_and_cap(
         self,

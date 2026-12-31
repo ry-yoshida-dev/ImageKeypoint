@@ -1,0 +1,9 @@
+method: light_glue
+parameters:
+  confidence_threshold: 0.1
+  device: auto
+  precision: float32
+  weights_path: null
+  model: disk_lightglue
+  stopping_confidence: 0.95
+  pruning_confidence: 0.99

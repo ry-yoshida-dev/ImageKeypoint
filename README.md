@@ -13,6 +13,10 @@ column-oriented, immutable result types.
 | [Segment test](src/image_keypoint/detection/methods/segment_test/README.md) | FAST, AGAST | BRIEF (optional) |
 | [Region](src/image_keypoint/detection/methods/region/README.md) | MSER, SimpleBlob | BRIEF (optional) |
 | [Corner response](src/image_keypoint/detection/methods/corner_response/README.md) | Harris, Shi-Tomasi | none |
+| [Learned](src/image_keypoint/detection/methods/learned/README.md) (optional) | ALIKED, DISK, DaD | float (DaD: optional DeDoDe) |
+
+Descriptors are matched by a nearest-descriptor search, or by one of the optional
+[learned matchers](src/image_keypoint/matching/learned/README.md), LightGlue and LoMa.
 
 BRISK, KAZE, AKAZE, AGAST and BRIEF need an OpenCV build with the `opencv_contrib`
 `xfeatures2d` module on OpenCV 5.
@@ -23,6 +27,12 @@ Python 3.12 or newer.
 
 ```bash
 pip install .
+```
+
+The learned detectors and matchers need PyTorch and are an optional extra. From a checkout:
+
+```bash
+uv sync --extra learned
 ```
 
 ## Usage
@@ -64,6 +74,19 @@ dense = FarnebackFlowProcessor(parameters=FarnebackParameters(scale_factor=0.5))
 sparse = SparseFlowProcessor(parameters=SparseFlowParameters()).run(query_image, gallery_image)
 print(dense.mean_displacement, sparse.median_displacement)
 ```
+
+With the `learned` extra, detection and matching are two separate steps as well:
+
+```python
+from image_keypoint import AlikedParameters, LightGlueModel, LightGlueParameters
+
+detector = AlikedParameters().build_detector()
+matcher = LightGlueParameters(model=LightGlueModel.ALIKED).build_matcher()
+matched = matcher.match(detector.detect(query_image), detector.detect(gallery_image))
+```
+
+Weights are downloaded on first use. Their licenses are in
+[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 
 Every settings class builds from a config section through DataclassInitializer or
 DictConfigHandler. Detection and the descriptor search name a method and its parameters;

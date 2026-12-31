@@ -43,6 +43,15 @@ class DetectionMethod(Enum):
         Harris corner response. Corners only.
     SHI_TOMASI : DetectionMethod
         Minimum-eigenvalue corner response. Corners only.
+    ALIKED : DetectionMethod
+        Learned keypoints with deformable descriptors. Float descriptors. Needs the
+        ``learned`` extra.
+    DISK : DetectionMethod
+        Keypoints and descriptors of one U-Net learned with policy gradient. Float
+        descriptors. Needs the ``learned`` extra.
+    DAD : DetectionMethod
+        Learned detector of distinct keypoints. Keypoints only, unless a DeDoDe
+        descriptor is chosen. Needs the ``learned`` extra.
     """
 
     SIFT = "SIFT"
@@ -56,6 +65,9 @@ class DetectionMethod(Enum):
     SIMPLE_BLOB = "SimpleBlob"
     HARRIS = "Harris"
     SHI_TOMASI = "ShiTomasi"
+    ALIKED = "ALIKED"
+    DISK = "DISK"
+    DAD = "DaD"
 
     @property
     def descriptor_kind(self) -> DescriptorKind:
@@ -63,7 +75,8 @@ class DetectionMethod(Enum):
         Descriptor family this method produces natively.
 
         Enabling ``DetectionParameters.is_brief_applied`` adds binary descriptors to a
-        method reported here as ``NONE``.
+        method reported here as ``NONE``, and ``DadParameters.descriptor`` adds
+        real-valued ones to ``DAD``.
 
         This is the method's default family, not necessarily the one a given
         configuration produces: ``AkazeParameters.descriptor_type`` selects between
@@ -77,7 +90,12 @@ class DetectionMethod(Enum):
             Family of the descriptors this method returns by default.
         """
         match self:
-            case DetectionMethod.SIFT | DetectionMethod.KAZE:
+            case (
+                DetectionMethod.SIFT
+                | DetectionMethod.KAZE
+                | DetectionMethod.ALIKED
+                | DetectionMethod.DISK
+            ):
                 return DescriptorKind.FLOAT
             case DetectionMethod.ORB | DetectionMethod.BRISK | DetectionMethod.AKAZE:
                 return DescriptorKind.BINARY
@@ -92,7 +110,7 @@ class DetectionMethod(Enum):
         Returns
         -------
         bool
-            ``True`` for SIFT, KAZE, ORB, BRISK and AKAZE.
+            ``True`` for SIFT, KAZE, ORB, BRISK, AKAZE, ALIKED and DISK.
         """
         return self.descriptor_kind.is_matchable
 
@@ -167,9 +185,25 @@ class DetectionMethod(Enum):
         Returns
         -------
         bool
-            ``False`` only for Harris and Shi-Tomasi, which call free functions.
+            ``False`` for Harris and Shi-Tomasi, which call free functions, and for the
+            learned methods, which run on PyTorch.
         """
-        return self not in (DetectionMethod.HARRIS, DetectionMethod.SHI_TOMASI)
+        return not self.is_learned and self not in (
+            DetectionMethod.HARRIS,
+            DetectionMethod.SHI_TOMASI,
+        )
+
+    @property
+    def is_learned(self) -> bool:
+        """
+        Whether this method is a neural network, which needs the ``learned`` extra.
+
+        Returns
+        -------
+        bool
+            ``True`` for ALIKED, DISK and DaD.
+        """
+        return self in (DetectionMethod.ALIKED, DetectionMethod.DISK, DetectionMethod.DAD)
 
     @property
     def parameter_class(self) -> ParameterClass:
@@ -177,13 +211,18 @@ class DetectionMethod(Enum):
         Parameter class that configures this method.
 
         Every method has its own class, so the options it accepts are the options its
-        OpenCV backend accepts. Instantiate the returned class and call
+        backend accepts. Instantiate the returned class and call
         ``build_detector`` on it.
 
         Returns
         -------
         ParameterClass
             Subclass of ``DetectionParameters`` named after this method.
+
+        Raises
+        ------
+        ImportError
+            If the method is learned and the ``learned`` extra is not installed.
         """
         from .parameter import DetectionParameters
 

@@ -19,6 +19,7 @@ from image_keypoint import (
     GeometricModel,
     GeometricModelFitter,
     KeypointDrawer,
+    LearnedExtra,
     MatchDrawer,
     MatchingParameters,
     SearchMethod,
@@ -42,7 +43,13 @@ DETECTION_FAMILIES: dict[DetectionMethod, str] = {
     DetectionMethod.SIMPLE_BLOB: "region",
     DetectionMethod.HARRIS: "corner_response",
     DetectionMethod.SHI_TOMASI: "corner_response",
+    DetectionMethod.ALIKED: "learned",
+    DetectionMethod.DISK: "learned",
+    DetectionMethod.DAD: "learned",
 }
+INSTALLED_METHODS = [
+    method for method in DetectionMethod if LearnedExtra.is_installed() or not method.is_learned
+]
 
 
 def build[T](cls: type[T], *path: str) -> T:
@@ -63,7 +70,7 @@ def field_names(instance: object) -> set[str]:
     return {field.name for field in dataclasses.fields(instance) if field.init}
 
 
-@pytest.mark.parametrize("method", list(DetectionMethod), ids=lambda method: method.value)
+@pytest.mark.parametrize("method", INSTALLED_METHODS, ids=lambda method: method.value)
 def test_every_detection_method_has_a_preset_of_its_defaults(method: DetectionMethod) -> None:
     path = ("detection", DETECTION_FAMILIES[method], f"{method.name.lower()}.yaml")
     config = build(DetectionMethodConfig, *path)
@@ -82,6 +89,8 @@ def test_detection_presets_mirror_the_method_families() -> None:
     expected = {
         (family, f"{method.name.lower()}.yaml") for method, family in DETECTION_FAMILIES.items()
     }
+    # DaD has one more preset per descriptor, which test_learned_presets.py covers.
+    written = {preset for preset in written if not preset[1].startswith("dad_")}
     assert written == expected
 
 

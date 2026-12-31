@@ -5,7 +5,8 @@
 YAML presets holding every parameter at its default, one folder per configurable part of
 the package that mirrors its code: `detection/` is split into the method families of
 [detection/methods/](../detection/methods/README.md), `matching/search/` into the methods
-of [matching/search/methods/](../matching/search/methods/README.md), and `flow/` into
+of [matching/search/methods/](../matching/search/methods/README.md), `matching/learned/` holds
+the published weights of the learned matchers, and `flow/` into
 dense and sparse flow.
 
 A detection preset names the method and its parameters and builds
@@ -23,8 +24,10 @@ they are passed at call time. Copy a preset into an application config to change
 | [detection/segment_test/](./detection/segment_test) | `fast`, `agast` |
 | [detection/region/](./detection/region) | `mser`, `simple_blob` |
 | [detection/corner_response/](./detection/corner_response) | `harris`, `shi_tomasi` |
+| [detection/learned/](./detection/learned) | `aliked`, `disk`, `dad`, and `dad_<descriptor>` for each DeDoDe descriptor |
 | [matching/](./matching) | `float_descriptors`, `binary_descriptors`, each a `MatchingParameters` |
 | [matching/search/](./matching/search) | `brute_force`, `numpy`, `flann`, each a `SearchMethodConfig` |
+| [matching/learned/](./matching/learned) | `light_glue_<keypoints>` and one per LoMa model, each a `LearnedMatchingMethodConfig` |
 | [matching/geometry/](./matching/geometry) | `fundamental`, `homography`, each a `GeometricModelFitter` |
 | [flow/dense/](./flow/dense) | `farneback`, a `FarnebackParameters` |
 | [flow/sparse/](./flow/sparse) | `pyramidal_lucas_kanade`, `rlof`, each a `SparseFlowParameters` |

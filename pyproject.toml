@@ -8,10 +8,10 @@ version = "0.3.0"
 authors = [
   { name = "Ryuto Yoshida" },
 ]
-description = "NumPy-native keypoint detection, matching and optical flow on an OpenCV backend."
+description = "NumPy-native keypoint detection, matching and optical flow on OpenCV, with optional learned models."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
 requires-python = ">=3.12"
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -24,6 +24,18 @@ dependencies = [
   "array-type>=0.1.0",
   "dataclass-initializer>=0.2.0",
   "parameter-validator>=0.1.0",
+]
+
+[project.optional-dependencies]
+# Learned detectors (ALIKED, DISK, DaD) and matchers (LightGlue, LoMa).
+learned = [
+  "torch>=2.5",
+  "torchvision>=0.20",
+  "file-downloader>=0.3.0",
+  "inference-engine>=0.8.0",
+  "license-kit>=0.5.0",
+  "model-downloader>=0.6.0",
+  "model-loader>=0.2.0",
 ]
 
 [project.urls]
@@ -39,6 +51,7 @@ image_keypoint = ["py.typed", "config/*/*.yaml", "config/*/*/*.yaml"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+markers = ["pretrained: downloads real model weights; runs with --run-pretrained"]
 
 [dependency-groups]
 dev = [
@@ -71,17 +84,19 @@ files = ["src", "tests"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["cv2.*"]
+module = ["cv2.*", "torchvision.*"]
 ignore_missing_imports = true
 
 [tool.basedpyright]
 include = ["src", "tests"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
+# torchvision has no type information.
+reportMissingTypeStubs = false
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, dataclass-initializer = false, dictconfig-handler = false, parameter-validator = false}
+exclude-newer-package = {array-type = false, array-utility = false, dataclass-initializer = false, dictconfig-handler = false, file-downloader = false, hugging-face-account = false, inference-engine = false, license-kit = false, model-downloader = false, model-loader = false, parameter-validator = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -91,4 +106,9 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 array-type = {index = "ry-yoshida-dev"}
 dataclass-initializer = {index = "ry-yoshida-dev"}
 dictconfig-handler = {index = "ry-yoshida-dev"}
+file-downloader = {index = "ry-yoshida-dev"}
+inference-engine = {index = "ry-yoshida-dev"}
+license-kit = {index = "ry-yoshida-dev"}
+model-downloader = {index = "ry-yoshida-dev"}
+model-loader = {index = "ry-yoshida-dev"}
 parameter-validator = {index = "ry-yoshida-dev"}

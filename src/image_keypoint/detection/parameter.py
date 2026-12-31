@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from importlib import import_module
 from typing import TYPE_CHECKING, ClassVar
 
 from parameter_validator import ParameterValidator
 
 from ..image_processing import ImageScaler, Interpolation
+from ..learned_extra import LearnedExtra
 from .method import DetectionMethod
 
 if TYPE_CHECKING:
@@ -84,7 +86,16 @@ class DetectionParameters(ABC):
         -------
         type[DetectionParameters]
             The registered parameter class.
+
+        Raises
+        ------
+        ImportError
+            If the method is learned and the ``learned`` extra is not installed.
         """
+        if method.is_learned:
+            # Imported on first use, as these classes need the packages of the extra.
+            LearnedExtra.require()
+            _ = import_module(".methods.learned", __package__)
         return DetectionParameters._types[method]
 
     @property

@@ -17,12 +17,17 @@ matching and flow.
 | [`test_flow.py`](./test_flow.py) | Dense and sparse flow against the known translation |
 | [`test_visualization.py`](./test_visualization.py) | Canvas shapes, that the drawers mark the image, and colours |
 | [`test_config_presets.py`](./test_config_presets.py) | Every YAML preset builds, holds every parameter and equals the defaults |
+| [`test_learned_import.py`](./test_learned_import.py) | The package without its `learned` extra |
+| [`test_learned_detection.py`](./test_learned_detection.py) | Learned detectors with untrained networks, peaks, and coordinate mapping |
+| [`test_learned_matching.py`](./test_learned_matching.py) | Learned matchers with untrained networks, rejected detections, and geometric recovery with real weights |
+| [`test_learned_presets.py`](./test_learned_presets.py) | Presets of the learned matchers and of DaD with each descriptor |
 
 ## Examples
 
 ```bash
 pytest tests/test_matching.py -k homography
+pytest -m pretrained --run-pretrained  # downloads real weights
 ```
 
-Four skips are expected: the descriptor-alignment checks for FAST, AGAST, MSER and
-SimpleBlob, which produce no descriptors.
+Without the `learned` extra, the learned tests are skipped. Four more skips are expected: the descriptor-alignment checks for FAST, AGAST, MSER and
+SimpleBlob, which produce no descriptors. So are the pretrained tests without `--run-pretrained`.

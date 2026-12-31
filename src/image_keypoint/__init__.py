@@ -1,3 +1,6 @@
+from importlib import import_module
+from typing import TYPE_CHECKING
+
 from array_type import BoolArray, Float32Array, Float64Array, IndexArray, Int32Array, UInt8Array
 
 from .descriptor import DescriptorKind, DistanceMetric
@@ -55,12 +58,14 @@ from .image_processing import (
 )
 from .keypoint import Keypoint
 from .keypoint_array import KeypointArray
+from .learned_extra import LearnedExtra
 from .matching import (
     MINIMUM_RATIO_TEST_NEIGHBORS,
     BruteForceKnnSearcher,
     BruteForceSearchParameters,
     CrossCheckFilter,
     CrossCheckMethod,
+    DetectionMatcher,
     DistanceCalculator,
     FlannKnnSearcher,
     FlannSearchParameters,
@@ -90,12 +95,54 @@ from .visualization import (
     SparseFlowDrawer,
 )
 
+if TYPE_CHECKING:
+    from .detection.methods.learned import (
+        AlikedModel,
+        AlikedParameters,
+        DadModel,
+        DadParameters,
+        DedodeModel,
+        DiskModel,
+        DiskParameters,
+        LearnedDetectionParameters,
+    )
+    from .matching.learned import (
+        LearnedMatchingMethod,
+        LearnedMatchingMethodConfig,
+        LearnedMatchingParameters,
+        LightGlueModel,
+        LightGlueParameters,
+        LomaModel,
+        LomaParameters,
+    )
+
+# Imported on first access, as they need the packages of the ``learned`` extra.
+_LEARNED_MODULES: dict[str, str] = {
+    "AlikedModel": ".detection.methods.learned",
+    "AlikedParameters": ".detection.methods.learned",
+    "DadModel": ".detection.methods.learned",
+    "DadParameters": ".detection.methods.learned",
+    "DedodeModel": ".detection.methods.learned",
+    "DiskModel": ".detection.methods.learned",
+    "DiskParameters": ".detection.methods.learned",
+    "LearnedDetectionParameters": ".detection.methods.learned",
+    "LearnedMatchingMethod": ".matching.learned",
+    "LearnedMatchingMethodConfig": ".matching.learned",
+    "LearnedMatchingParameters": ".matching.learned",
+    "LightGlueModel": ".matching.learned",
+    "LightGlueParameters": ".matching.learned",
+    "LomaModel": ".matching.learned",
+    "LomaParameters": ".matching.learned",
+}
+
 __all__ = [
     "MINIMUM_RATIO_TEST_NEIGHBORS",
     "AgastParameters",
     "AgastType",
     "AkazeDescriptorType",
     "AkazeParameters",
+    "AlikedModel",
+    "AlikedParameters",
     "ArrayNormalizer",
     "BoolArray",
     "BriskParameters",
@@ -107,16 +154,22 @@ __all__ = [
     "CornerResponseParameters",
     "CrossCheckFilter",
     "CrossCheckMethod",
+    "DadModel",
+    "DadParameters",
+    "DedodeModel",
     "DenseFlowDrawer",
     "DenseFlowResult",
     "DescriptorArray",
     "DescriptorKind",
+    "DetectionMatcher",
     "DetectionMethod",
     "DetectionMethodConfig",
     "DetectionParameters",
     "DetectionResult",
     "Detector",
     "Diffusivity",
+    "DiskModel",
+    "DiskParameters",
     "DistanceCalculator",
     "DistanceMetric",
     "FarnebackFlowProcessor",
@@ -152,6 +205,15 @@ __all__ = [
     "KeypointMatcher",
     "KnnMatchArray",
     "KnnSearcher",
+    "LearnedDetectionParameters",
+    "LearnedExtra",
+    "LearnedMatchingMethod",
+    "LearnedMatchingMethodConfig",
+    "LearnedMatchingParameters",
+    "LightGlueModel",
+    "LightGlueParameters",
+    "LomaModel",
+    "LomaParameters",
     "MaskArray",
     "MatchArray",
     "MatchDrawer",
@@ -181,3 +243,14 @@ __all__ = [
     "TrackerOutput",
     "UInt8Array",
 ]
+
+
+def __getattr__(name: str) -> object:
+    """Import the learned detectors and matchers on first use."""
+    module_name = _LEARNED_MODULES.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    LearnedExtra.require()
+    value: object = getattr(import_module(module_name, __name__), name)
+    globals()[name] = value
+    return value

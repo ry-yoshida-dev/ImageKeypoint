@@ -16,3 +16,4 @@ mirror these groups.
 | [`segment_test/`](./segment_test/README.md) | FAST and AGAST, corners found by a segment test on a pixel ring |
 | [`region/`](./region/README.md) | MSER and SimpleBlob, centres of stable regions and blobs |
 | [`corner_response/`](./corner_response/README.md) | Harris and Shi-Tomasi, corners extracted from a dense response map |
+| [`learned/`](./learned/README.md) | ALIKED, DISK and DaD, neural networks from the `learned` extra |

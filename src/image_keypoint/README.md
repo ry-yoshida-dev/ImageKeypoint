@@ -5,7 +5,8 @@
 The package root holds the algorithm-independent value types: `KeypointArray`, the
 single-record `Keypoint`, the array aliases, `LowestValueSelector` and `ReadOnlyArray`. Every
 public name is re-exported here, so `from image_keypoint import KeypointMatcher` is the
-intended import style.
+intended import style. The learned methods are imported when they are first used, so the
+package itself loads without PyTorch.
 
 ## Components
 
@@ -22,6 +23,8 @@ intended import style.
 | [`matching/`](./matching/README.md) | Nearest-descriptor search, match filtering and geometric verification |
 | [`flow/`](./flow/README.md) | Dense and sparse optical flow |
 | [`visualization/`](./visualization/README.md) | Drawing helpers for keypoints, matches and flow |
+| [`learned/`](./learned/README.md) | Published weights of the learned detectors and matchers |
+| [`learned_extra.py`](./learned_extra.py) | `LearnedExtra`, the optional packages the learned methods need |
 
 ## Examples
 

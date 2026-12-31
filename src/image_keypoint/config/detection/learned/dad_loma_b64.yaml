@@ -1,0 +1,14 @@
+method: DaD
+parameters:
+  scale_factor: 1.0
+  interpolation: linear
+  max_keypoints: null
+  feature_count: 2048
+  input_long_side: 1024
+  device: auto
+  precision: float32
+  weights_path: null
+  model: dad
+  suppression_radius: 1
+  descriptor: loma_b64
+  descriptor_input_size: 784

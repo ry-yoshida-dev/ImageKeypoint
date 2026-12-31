@@ -1,0 +1,7 @@
+method: loma
+parameters:
+  confidence_threshold: 0.1
+  device: auto
+  precision: float32
+  weights_path: null
+  model: loma_b64

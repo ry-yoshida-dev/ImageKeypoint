@@ -14,6 +14,7 @@ from image_keypoint import (
     FastParameters,
     HarrisParameters,
     ImageArray,
+    LearnedExtra,
     OrbParameters,
     ShiTomasiParameters,
     SiftDescriptorNormalization,
@@ -22,6 +23,9 @@ from image_keypoint import (
 )
 
 FEATURE2D_METHODS = [method for method in DetectionMethod if method.is_feature2d_backed]
+INSTALLED_METHODS = [
+    method for method in DetectionMethod if LearnedExtra.is_installed() or not method.is_learned
+]
 
 
 def build(method: DetectionMethod) -> DetectionParameters:
@@ -41,7 +45,7 @@ def build(method: DetectionMethod) -> DetectionParameters:
     return method.parameter_class()
 
 
-@pytest.mark.parametrize("method", list(DetectionMethod), ids=lambda m: m.value)
+@pytest.mark.parametrize("method", INSTALLED_METHODS, ids=lambda m: m.value)
 def test_every_method_has_its_own_parameter_class(method: DetectionMethod) -> None:
     parameters = build(method)
     assert isinstance(parameters, DetectionParameters)

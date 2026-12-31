@@ -11,6 +11,7 @@ from .match_array import MatchArray
 from .matched_detections import MatchedDetections
 from .matcher import KeypointMatcher
 from .parameter import MatchingParameters
+from .protocol import DetectionMatcher
 from .search import (
     DEFAULT_BLOCK_SIZE,
     BruteForceKnnSearcher,
@@ -37,6 +38,7 @@ __all__ = [
     "CrossCheckFilter",
     "CrossCheckMethod",
     "DescriptorConverter",
+    "DetectionMatcher",
     "DistanceCalculator",
     "FlannKnnSearcher",
     "FlannSearchParameters",

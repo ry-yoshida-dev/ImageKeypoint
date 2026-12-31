@@ -8,7 +8,7 @@ from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
 from .keypoint import UNKNOWN_ATTRIBUTE, UNKNOWN_INDEX, Keypoint
 from .lowest_value_selector import LowestValueSelector
-from .read_only_array import ReadOnlyArray
+from .read_only_view import read_only_view
 from .type_alias import MaskArray, Selector
 
 STRUCTURED_DTYPE = np.dtype(
@@ -69,7 +69,7 @@ class KeypointArray:
         if coordinates.ndim != 2 or coordinates.shape[1] != 2:
             raise ValueError(f"coordinates must have shape (N, 2), got {tuple(coordinates.shape)}")
         count = int(coordinates.shape[0])
-        object.__setattr__(self, "coordinates", ReadOnlyArray.view(coordinates))
+        object.__setattr__(self, "coordinates", read_only_view(coordinates))
         object.__setattr__(self, "sizes", self._as_float_column(self.sizes, count, "sizes"))
         object.__setattr__(self, "angles", self._as_float_column(self.angles, count, "angles"))
         object.__setattr__(
@@ -663,7 +663,7 @@ class KeypointArray:
         column = np.ascontiguousarray(values, dtype=np.float32).reshape(-1)
         if column.shape[0] != count:
             raise ValueError(f"{name} must have length {count}, got {column.shape[0]}")
-        return ReadOnlyArray.view(column)
+        return read_only_view(column)
 
     @staticmethod
     def _as_int_column(values: np.ndarray, count: int, name: str) -> Int32Array:
@@ -692,7 +692,7 @@ class KeypointArray:
         column = np.ascontiguousarray(values, dtype=np.int32).reshape(-1)
         if column.shape[0] != count:
             raise ValueError(f"{name} must have length {count}, got {column.shape[0]}")
-        return ReadOnlyArray.view(column)
+        return read_only_view(column)
 
     @staticmethod
     def _column_or_fill(

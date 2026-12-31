@@ -6,7 +6,7 @@ from array_type import BoolArray, Float32Array
 
 from ..descriptor import DescriptorKind
 from ..keypoint_array import KeypointArray
-from ..read_only_array import ReadOnlyArray
+from ..read_only_view import read_only_view
 from ..type_alias import DescriptorArray, MaskArray, Selector
 from .method import DetectionMethod
 
@@ -55,7 +55,7 @@ class DetectionResult:
                 "descriptors must have one row per keypoint: "
                 f"{self.descriptors.shape[0]} rows for {self.keypoints.count} keypoints"
             )
-        object.__setattr__(self, "descriptors", ReadOnlyArray.view(self.descriptors))
+        object.__setattr__(self, "descriptors", read_only_view(self.descriptors))
 
     @classmethod
     def empty(cls, method: DetectionMethod) -> DetectionResult:

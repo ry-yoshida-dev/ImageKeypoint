@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, Float32Array
 
-from ...read_only_array import ReadOnlyArray
+from ...read_only_view import read_only_view
 from ...type_alias import Selector
 
 EMPTY_STATISTIC = np.nan
@@ -63,10 +63,10 @@ class SparseFlowResult:
             raise ValueError(f"is_tracked must have length {count}, got {is_tracked.shape[0]}")
         if errors.shape[0] != count:
             raise ValueError(f"errors must have length {count}, got {errors.shape[0]}")
-        object.__setattr__(self, "source_coordinates", ReadOnlyArray.view(source))
-        object.__setattr__(self, "target_coordinates", ReadOnlyArray.view(target))
-        object.__setattr__(self, "is_tracked", ReadOnlyArray.view(is_tracked))
-        object.__setattr__(self, "errors", ReadOnlyArray.view(errors))
+        object.__setattr__(self, "source_coordinates", read_only_view(source))
+        object.__setattr__(self, "target_coordinates", read_only_view(target))
+        object.__setattr__(self, "is_tracked", read_only_view(is_tracked))
+        object.__setattr__(self, "errors", read_only_view(errors))
 
     @classmethod
     def empty(cls) -> SparseFlowResult:

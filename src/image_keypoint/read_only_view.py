@@ -3,9 +3,9 @@ from __future__ import annotations
 import numpy as np
 
 
-class ReadOnlyArray:
+def read_only_view[ArrayT: np.ndarray](values: ArrayT) -> ArrayT:
     """
-    Read-only views of the arrays an immutable value type stores.
+    View an array so that it cannot be written through.
 
     The value types in this package normalise their columns with
     ``np.ascontiguousarray``, which returns the caller's own array untouched whenever
@@ -18,25 +18,19 @@ class ReadOnlyArray:
     What it cannot close is the caller's own reference: whoever built the array can
     still write through it, and the value type will follow. Hand a value type an array
     and treat it as given away, or pass a copy.
+
+    Parameters
+    ----------
+    values : ArrayT
+        Array to protect. Already read-only arrays are returned unchanged.
+
+    Returns
+    -------
+    ArrayT
+        View sharing ``values``' memory with writing disabled.
     """
-
-    @staticmethod
-    def view[ArrayT: np.ndarray](values: ArrayT) -> ArrayT:
-        """
-        View an array so that it cannot be written through.
-
-        Parameters
-        ----------
-        values : ArrayT
-            Array to protect. Already read-only arrays are returned unchanged.
-
-        Returns
-        -------
-        ArrayT
-            View sharing ``values``' memory with writing disabled.
-        """
-        if not values.flags.writeable:
-            return values
-        view = values.view()
-        view.flags.writeable = False
-        return view
+    if not values.flags.writeable:
+        return values
+    view = values.view()
+    view.flags.writeable = False
+    return view

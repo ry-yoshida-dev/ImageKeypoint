@@ -6,7 +6,7 @@ import numpy as np
 from array_type import BoolArray, Float32Array, IndexArray, Int32Array
 
 from ..lowest_value_selector import LowestValueSelector
-from ..read_only_array import ReadOnlyArray
+from ..read_only_view import read_only_view
 from ..type_alias import Selector
 
 
@@ -48,9 +48,9 @@ class MatchArray:
                 f"length, got {query_indices.shape[0]}, {gallery_indices.shape[0]} "
                 f"and {distances.shape[0]}"
             )
-        object.__setattr__(self, "query_indices", ReadOnlyArray.view(query_indices))
-        object.__setattr__(self, "gallery_indices", ReadOnlyArray.view(gallery_indices))
-        object.__setattr__(self, "distances", ReadOnlyArray.view(distances))
+        object.__setattr__(self, "query_indices", read_only_view(query_indices))
+        object.__setattr__(self, "gallery_indices", read_only_view(gallery_indices))
+        object.__setattr__(self, "distances", read_only_view(distances))
 
     @classmethod
     def empty(cls) -> MatchArray:

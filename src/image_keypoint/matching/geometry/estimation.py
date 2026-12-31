@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, Float64Array
 
-from ...read_only_array import ReadOnlyArray
+from ...read_only_view import read_only_view
 from .model import GeometricModel
 
 
@@ -38,8 +38,8 @@ class GeometricEstimation:
         is_inlier = np.ascontiguousarray(self.is_inlier, dtype=np.bool_).reshape(-1)
         if matrix.ndim != 2:
             raise ValueError(f"matrix must be 2-D, got shape {matrix.shape}")
-        object.__setattr__(self, "matrix", ReadOnlyArray.view(matrix))
-        object.__setattr__(self, "is_inlier", ReadOnlyArray.view(is_inlier))
+        object.__setattr__(self, "matrix", read_only_view(matrix))
+        object.__setattr__(self, "is_inlier", read_only_view(is_inlier))
 
     @property
     def inlier_count(self) -> int:

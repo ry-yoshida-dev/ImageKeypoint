@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import Float32Array, Int32Array
 
-from ..read_only_array import ReadOnlyArray
+from ..read_only_view import read_only_view
 from ..type_alias import Selector
 from .match_array import MatchArray
 
@@ -56,9 +56,9 @@ class KnnMatchArray:
                 "query_indices must have one entry per row of gallery_indices, got "
                 f"{query_indices.shape[0]} and {gallery_indices.shape[0]}"
             )
-        object.__setattr__(self, "query_indices", ReadOnlyArray.view(query_indices))
-        object.__setattr__(self, "gallery_indices", ReadOnlyArray.view(gallery_indices))
-        object.__setattr__(self, "distances", ReadOnlyArray.view(distances))
+        object.__setattr__(self, "query_indices", read_only_view(query_indices))
+        object.__setattr__(self, "gallery_indices", read_only_view(gallery_indices))
+        object.__setattr__(self, "distances", read_only_view(distances))
 
     @classmethod
     def empty(cls, neighbor_count: int) -> KnnMatchArray:

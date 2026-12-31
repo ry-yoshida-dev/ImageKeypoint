@@ -48,9 +48,9 @@ class MatchArray:
                 f"length, got {query_indices.shape[0]}, {gallery_indices.shape[0]} "
                 f"and {distances.shape[0]}"
             )
-        object.__setattr__(self, "query_indices", ReadOnlyArray.of(query_indices))
-        object.__setattr__(self, "gallery_indices", ReadOnlyArray.of(gallery_indices))
-        object.__setattr__(self, "distances", ReadOnlyArray.of(distances))
+        object.__setattr__(self, "query_indices", ReadOnlyArray.view(query_indices))
+        object.__setattr__(self, "gallery_indices", ReadOnlyArray.view(gallery_indices))
+        object.__setattr__(self, "distances", ReadOnlyArray.view(distances))
 
     @classmethod
     def empty(cls) -> MatchArray:

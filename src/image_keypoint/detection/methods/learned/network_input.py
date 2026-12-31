@@ -34,7 +34,7 @@ class NetworkInput:
     scale_y: float
 
     @classmethod
-    def of(
+    def from_image(
         cls,
         image: ImageArray,
         mask: UInt8Array | None,

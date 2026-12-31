@@ -162,7 +162,7 @@ def test_dropping_keypoints_keeps_the_original_rows(stopping: float | None) -> N
 
 def test_mutual_matches_need_agreement_and_confidence() -> None:
     probabilities = torch.tensor([[0.9, 0.0, 0.0], [0.8, 0.0, 0.0], [0.0, 0.0, 0.05]])
-    found = MutualMatches.of(probabilities, 0.1)
+    found = MutualMatches.from_probabilities(probabilities, 0.1)
     assert torch.equal(found.query_indices, torch.tensor([0]))
     assert torch.equal(found.gallery_indices, torch.tensor([0]))
 

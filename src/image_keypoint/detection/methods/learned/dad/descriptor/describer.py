@@ -63,7 +63,7 @@ class DedodeDescriber:
             Descriptors as the network gives them, not normalized, shape ``(K, D)``.
         """
         shape = (self.input_size, self.input_size)
-        network_input = NetworkInput.of(image, None, shape, self.placement)
+        network_input = NetworkInput.from_image(image, None, shape, self.placement)
         dense: torch.Tensor = self.network(network_input.pixels)
         grid = relative_coordinates.to(dense.dtype) * 2 - 1
         sampled = F.grid_sample(dense, grid[None, None], mode="bilinear", align_corners=False)

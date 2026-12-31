@@ -33,7 +33,7 @@ class DenseFlowResult:
         flow = np.ascontiguousarray(self.flow, dtype=np.float32)
         if flow.ndim != 3 or flow.shape[2] != 2:
             raise ValueError(f"flow must have shape (H, W, 2), got {flow.shape}")
-        object.__setattr__(self, "flow", ReadOnlyArray.of(flow))
+        object.__setattr__(self, "flow", ReadOnlyArray.view(flow))
 
     @property
     def height(self) -> int:

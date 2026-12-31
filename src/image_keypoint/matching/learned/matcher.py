@@ -69,7 +69,8 @@ class LearnedMatcher[ParametersT: LearnedMatchingParameters](ABC):
             return MatchedDetections(query=query, gallery=gallery, matches=MatchArray.empty())
         with torch.inference_mode():
             found = self._match_features(
-                ImageFeatures.of(query, self.placement), ImageFeatures.of(gallery, self.placement)
+                ImageFeatures.from_detection(query, self.placement),
+                ImageFeatures.from_detection(gallery, self.placement),
             )
             matches = MatchArray(
                 query_indices=found.query_indices.int().cpu().numpy(),

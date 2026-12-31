@@ -33,7 +33,9 @@ class ImageFeatures:
     scales_and_orientations: torch.Tensor
 
     @classmethod
-    def of(cls, result: DetectionResult, placement: TorchDevicePlacement) -> ImageFeatures:
+    def from_detection(
+        cls, result: DetectionResult, placement: TorchDevicePlacement
+    ) -> ImageFeatures:
         """
         Move a detection result to the device of a network.
 

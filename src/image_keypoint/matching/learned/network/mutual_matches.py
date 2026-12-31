@@ -25,7 +25,7 @@ class MutualMatches:
     confidences: torch.Tensor
 
     @classmethod
-    def of(cls, probabilities: torch.Tensor, threshold: float) -> MutualMatches:
+    def from_probabilities(cls, probabilities: torch.Tensor, threshold: float) -> MutualMatches:
         """
         Pick the pairs from a matrix of probabilities.
 

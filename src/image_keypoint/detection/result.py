@@ -55,7 +55,7 @@ class DetectionResult:
                 "descriptors must have one row per keypoint: "
                 f"{self.descriptors.shape[0]} rows for {self.keypoints.count} keypoints"
             )
-        object.__setattr__(self, "descriptors", ReadOnlyArray.of(self.descriptors))
+        object.__setattr__(self, "descriptors", ReadOnlyArray.view(self.descriptors))
 
     @classmethod
     def empty(cls, method: DetectionMethod) -> DetectionResult:

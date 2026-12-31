@@ -74,7 +74,7 @@ class LomaMatcher(LearnedMatcher[LomaParameters]):
             self._positions(query),
             self._positions(gallery),
         )
-        return MutualMatches.of(probabilities, self.parameters.confidence_threshold)
+        return MutualMatches.from_probabilities(probabilities, self.parameters.confidence_threshold)
 
     def _positions(self, features: ImageFeatures) -> torch.Tensor:
         positions = features.coordinates / features.size * 2 - 1

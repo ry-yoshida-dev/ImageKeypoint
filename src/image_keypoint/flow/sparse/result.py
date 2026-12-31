@@ -63,10 +63,10 @@ class SparseFlowResult:
             raise ValueError(f"is_tracked must have length {count}, got {is_tracked.shape[0]}")
         if errors.shape[0] != count:
             raise ValueError(f"errors must have length {count}, got {errors.shape[0]}")
-        object.__setattr__(self, "source_coordinates", ReadOnlyArray.of(source))
-        object.__setattr__(self, "target_coordinates", ReadOnlyArray.of(target))
-        object.__setattr__(self, "is_tracked", ReadOnlyArray.of(is_tracked))
-        object.__setattr__(self, "errors", ReadOnlyArray.of(errors))
+        object.__setattr__(self, "source_coordinates", ReadOnlyArray.view(source))
+        object.__setattr__(self, "target_coordinates", ReadOnlyArray.view(target))
+        object.__setattr__(self, "is_tracked", ReadOnlyArray.view(is_tracked))
+        object.__setattr__(self, "errors", ReadOnlyArray.view(errors))
 
     @classmethod
     def empty(cls) -> SparseFlowResult:

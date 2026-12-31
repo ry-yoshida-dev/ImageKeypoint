@@ -129,7 +129,7 @@ def test_a_detector_finding_nothing_returns_an_empty_result(textured_image: Imag
 def test_input_positions_map_back_to_the_image() -> None:
     image = np.zeros((40, 80, 3), dtype=np.uint8)
     placement = TorchDevicePlacement(Device.CPU, Precision.FLOAT32)
-    network_input = NetworkInput.of(image, None, (20, 40), placement)
+    network_input = NetworkInput.from_image(image, None, (20, 40), placement)
     corners = torch.tensor([[0.0, 0.0], [39.0, 19.0]])
     # The first pixel of the input covers the first two of the image, centred between them.
     expected = torch.tensor([[0.5, 0.5], [78.5, 38.5]])
@@ -140,7 +140,7 @@ def test_the_network_reads_bgr_images_as_rgb() -> None:
     image = np.zeros((32, 32, 3), dtype=np.uint8)
     image[..., 0] = 255
     placement = TorchDevicePlacement(Device.CPU, Precision.FLOAT32)
-    pixels = NetworkInput.of(image, None, (32, 32), placement).pixels
+    pixels = NetworkInput.from_image(image, None, (32, 32), placement).pixels
     assert torch.equal(pixels[0, :, 0, 0], torch.tensor([0.0, 0.0, 1.0]))
 
 

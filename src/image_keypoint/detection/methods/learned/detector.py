@@ -57,7 +57,7 @@ class LearnedDetector[ParametersT: LearnedDetectionParameters](Detector[Paramete
         height, width = image.shape[:2]
         shape = self._network_shape(int(height), int(width))
         with torch.inference_mode():
-            network_input = NetworkInput.of(image, mask, shape, self.placement)
+            network_input = NetworkInput.from_image(image, mask, shape, self.placement)
             features = self._extract(network_input, image)
             coordinates = network_input.to_image_coordinates(features.coordinates)
             descriptors = features.descriptors

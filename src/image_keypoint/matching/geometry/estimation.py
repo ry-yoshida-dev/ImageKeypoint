@@ -38,8 +38,8 @@ class GeometricEstimation:
         is_inlier = np.ascontiguousarray(self.is_inlier, dtype=np.bool_).reshape(-1)
         if matrix.ndim != 2:
             raise ValueError(f"matrix must be 2-D, got shape {matrix.shape}")
-        object.__setattr__(self, "matrix", ReadOnlyArray.of(matrix))
-        object.__setattr__(self, "is_inlier", ReadOnlyArray.of(is_inlier))
+        object.__setattr__(self, "matrix", ReadOnlyArray.view(matrix))
+        object.__setattr__(self, "is_inlier", ReadOnlyArray.view(is_inlier))
 
     @property
     def inlier_count(self) -> int:

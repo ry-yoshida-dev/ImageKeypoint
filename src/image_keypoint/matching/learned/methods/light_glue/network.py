@@ -205,7 +205,7 @@ class LightGlueNetwork(nn.Module):
         probabilities: torch.Tensor = assignment(query.features, gallery.features)
         probabilities = probabilities * assignment.matchabilities(query.features)[:, None]
         probabilities = probabilities * assignment.matchabilities(gallery.features)[None]
-        found = MutualMatches.of(probabilities, threshold)
+        found = MutualMatches.from_probabilities(probabilities, threshold)
         return MutualMatches(
             query.indices[found.query_indices],
             gallery.indices[found.gallery_indices],

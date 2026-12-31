@@ -84,7 +84,7 @@ class MatchedDetections:
         Float32Array
             Array with shape ``(M, 2)``.
         """
-        return ReadOnlyArray.of(self.query.keypoints.coordinates[self.matches.query_indices])
+        return ReadOnlyArray.view(self.query.keypoints.coordinates[self.matches.query_indices])
 
     @cached_property
     def gallery_coordinates(self) -> Float32Array:
@@ -96,7 +96,7 @@ class MatchedDetections:
         Float32Array
             Array with shape ``(M, 2)``.
         """
-        return ReadOnlyArray.of(self.gallery.keypoints.coordinates[self.matches.gallery_indices])
+        return ReadOnlyArray.view(self.gallery.keypoints.coordinates[self.matches.gallery_indices])
 
     @property
     def query_descriptors(self) -> DescriptorArray:
@@ -146,7 +146,7 @@ class MatchedDetections:
         Float32Array
             Array with shape ``(M, 2)`` holding ``(dx, dy)`` per match.
         """
-        return ReadOnlyArray.of(self.gallery_coordinates - self.query_coordinates)
+        return ReadOnlyArray.view(self.gallery_coordinates - self.query_coordinates)
 
     @property
     def displacement_magnitudes(self) -> Float32Array:

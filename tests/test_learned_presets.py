@@ -4,10 +4,7 @@ import dataclasses
 
 import pytest
 
-from image_keypoint import LearnedExtra
-
-if not LearnedExtra.is_installed():
-    pytest.skip("needs the learned extra", allow_module_level=True)
+pytest.importorskip("inference_engine", reason="needs the learned extra")
 
 from importlib.resources import files
 from importlib.resources.abc import Traversable

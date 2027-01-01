@@ -3,6 +3,7 @@ from __future__ import annotations
 import dataclasses
 from importlib.resources import files
 from importlib.resources.abc import Traversable
+from importlib.util import find_spec
 from typing import cast
 
 import pytest
@@ -19,7 +20,6 @@ from image_keypoint import (
     GeometricModel,
     GeometricModelFitter,
     KeypointDrawer,
-    LearnedExtra,
     MatchDrawer,
     MatchingParameters,
     SearchMethod,
@@ -48,7 +48,9 @@ DETECTION_FAMILIES: dict[DetectionMethod, str] = {
     DetectionMethod.DAD: "learned",
 }
 INSTALLED_METHODS = [
-    method for method in DetectionMethod if LearnedExtra.is_installed() or not method.is_learned
+    method
+    for method in DetectionMethod
+    if not method.is_learned or find_spec("inference_engine") is not None
 ]
 
 

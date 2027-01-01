@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, ClassVar
 from image_tools import FixedScaleResizer, Interpolation
 from parameter_validator import ParameterValidator
 
-from ..learned_extra import LearnedExtra
 from .method import DetectionMethod
 
 if TYPE_CHECKING:
@@ -94,8 +93,14 @@ class DetectionParameters(ABC):
         """
         if method.is_learned:
             # Imported on first use, as these classes need the packages of the extra.
-            LearnedExtra.require()
-            _ = import_module(".methods.learned", __package__)
+            try:
+                _ = import_module(".methods.learned", __package__)
+            except ModuleNotFoundError as error:
+                if (error.name or "").startswith("image_keypoint"):
+                    raise
+                raise ImportError(
+                    "learned methods need the 'learned' extra: install image-keypoint[learned]"
+                ) from error
         return DetectionParameters._types[method]
 
     @property

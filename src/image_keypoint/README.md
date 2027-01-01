@@ -23,7 +23,6 @@ used, so the package itself loads without the packages of the `learned` extra.
 | [`flow/`](./flow/README.md) | Dense and sparse optical flow |
 | [`visualization/`](./visualization/README.md) | Drawing helpers for keypoints, matches and flow |
 | [`weights/`](./weights/README.md) | Published weights of the learned detectors and matchers |
-| [`learned_extra.py`](./learned_extra.py) | `LearnedExtra`, the optional packages the learned methods need |
 
 ## Examples
 

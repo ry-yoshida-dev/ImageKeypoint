@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError
+from importlib.util import find_spec
 
 import numpy as np
 import pytest
@@ -15,7 +16,6 @@ from image_keypoint import (
     FastParameters,
     HarrisParameters,
     ImageArray,
-    LearnedExtra,
     OrbParameters,
     ShiTomasiParameters,
     SiftDescriptorNormalization,
@@ -25,7 +25,9 @@ from image_keypoint import (
 
 FEATURE2D_METHODS = [method for method in DetectionMethod if method.is_feature2d_backed]
 INSTALLED_METHODS = [
-    method for method in DetectionMethod if LearnedExtra.is_installed() or not method.is_learned
+    method
+    for method in DetectionMethod
+    if not method.is_learned or find_spec("inference_engine") is not None
 ]
 
 

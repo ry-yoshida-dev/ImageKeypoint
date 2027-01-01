@@ -3,10 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from image_keypoint import ImageArray, LearnedExtra
-
-if not LearnedExtra.is_installed():
-    pytest.skip("needs the learned extra", allow_module_level=True)
+pytest.importorskip("inference_engine", reason="needs the learned extra")
 
 import torch
 from inference_engine import Device, Precision, TorchDevicePlacement
@@ -19,6 +16,7 @@ from image_keypoint import (
     DescriptorKind,
     DetectionMethod,
     DiskParameters,
+    ImageArray,
     LearnedDetectionParameters,
 )
 from image_keypoint.detection.methods.learned.aliked.network import AlikedNetwork

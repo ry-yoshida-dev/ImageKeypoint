@@ -55,7 +55,6 @@ from .image_processing import (
 )
 from .keypoint import Keypoint
 from .keypoint_array import KeypointArray
-from .learned_extra import LearnedExtra
 from .matching import (
     MINIMUM_RATIO_TEST_NEIGHBORS,
     BruteForceKnnSearcher,
@@ -200,7 +199,6 @@ __all__ = [
     "KnnMatchArray",
     "KnnSearcher",
     "LearnedDetectionParameters",
-    "LearnedExtra",
     "LearnedMatchingMethod",
     "LearnedMatchingMethodConfig",
     "LearnedMatchingParameters",
@@ -244,7 +242,14 @@ def __getattr__(name: str) -> object:
     module_name = _LEARNED_MODULES.get(name)
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    LearnedExtra.require()
-    value: object = getattr(import_module(module_name, __name__), name)
+    try:
+        module = import_module(module_name, __name__)
+    except ModuleNotFoundError as error:
+        if (error.name or "").startswith("image_keypoint"):
+            raise
+        raise ImportError(
+            "learned methods need the 'learned' extra: install image-keypoint[learned]"
+        ) from error
+    value: object = getattr(module, name)
     globals()[name] = value
     return value

@@ -383,3 +383,117 @@ def test_a_stored_field_keeps_its_derived_quantities_consistent() -> None:
     assert float(result.magnitudes.sum()) == 0.0
     with pytest.raises(ValueError, match="read-only"):
         result.flow[0, 0, 0] = 100.0
+
+
+def test_the_gaussian_window_changes_the_estimate_but_not_the_shift(
+    textured_image: ImageArray,
+    shifted_image: ImageArray,
+) -> None:
+    box, gaussian = (
+        FarnebackFlowProcessor(
+            parameters=FarnebackParameters(is_gaussian_window_used=is_gaussian, window_size=25)
+        ).run(textured_image, shifted_image)
+        for is_gaussian in (False, True)
+    )
+    assert not np.array_equal(box.flow, gaussian.flow)
+    interior = gaussian.flow[BORDER:-BORDER, BORDER:-BORDER].reshape(-1, 2)
+    assert np.allclose(np.median(interior, axis=0), (SHIFT_X, SHIFT_Y), atol=0.5)
+
+
+def test_dense_mean_displacement_averages_each_component() -> None:
+    flow = np.zeros((2, 2, 2), dtype=np.float32)
+    flow[0, :, 0] = 4.0
+    flow[1, 0, 1] = -8.0
+    assert DenseFlowResult(flow=flow).mean_displacement.tolist() == [2.0, -2.0]
+
+
+def test_dense_sampling_reads_x_then_y_between_pixels() -> None:
+    rows, columns = np.mgrid[0:5, 0:7].astype(np.float32)
+    result = DenseFlowResult(flow=np.stack([columns, 10.0 * rows], axis=-1))
+    sampled = result.sample(np.array([[2.5, 1.0], [6.0, 3.5]], dtype=np.float32))
+    assert np.allclose(sampled, [[2.5, 10.0], [6.0, 35.0]], atol=1e-4)
+
+
+@pytest.mark.parametrize("count", [0, 1])
+def test_dense_sampling_returns_one_row_per_position(count: int) -> None:
+    result = DenseFlowResult(flow=np.full((3, 3, 2), 2.0, dtype=np.float32))
+    sampled = result.sample(np.ones((count, 2), dtype=np.float32))
+    assert sampled.tolist() == [[2.0, 2.0]] * count
+
+
+def test_dense_sampling_rejects_misshapen_positions() -> None:
+    result = DenseFlowResult(flow=np.zeros((3, 3, 2), dtype=np.float32))
+    with pytest.raises(ValueError, match="coordinates must have shape"):
+        result.sample(np.zeros((4, 3), dtype=np.float32))
+
+
+def make_sparse_result() -> SparseFlowResult:
+    """
+    Two tracked keypoints that moved by (3, 4) and (9, 12), and a lost one.
+
+    Returns
+    -------
+    SparseFlowResult
+        Result with three rows.
+    """
+    return SparseFlowResult(
+        source_coordinates=np.array([[0.0, 0.0], [1.0, 1.0], [5.0, 5.0]]),
+        target_coordinates=np.array([[3.0, 4.0], [10.0, 13.0], [500.0, 5.0]]),
+        is_tracked=np.array([True, True, False]),
+        errors=np.array([0.5, 1.0, 2.0]),
+    )
+
+
+def test_sparse_statistics_describe_the_tracked_rows() -> None:
+    result = make_sparse_result()
+    assert result.magnitudes.tolist() == [5.0, 15.0, 495.0]
+    assert result.mean_magnitude == 10.0
+    assert result.mean_displacement.tolist() == [6.0, 8.0]
+    assert result.displacement_deviation.tolist() == [3.0, 4.0]
+    assert len(result) == 3
+    assert bool(np.all(np.isnan(SparseFlowResult.empty().displacement_deviation)))
+
+
+def test_sparse_scaling_scales_positions_only() -> None:
+    result = make_sparse_result()
+    scaled = result.scaled(2.0)
+    assert scaled.source_coordinates.tolist() == [[0.0, 0.0], [2.0, 2.0], [10.0, 10.0]]
+    assert scaled.target_coordinates.tolist() == [[6.0, 8.0], [20.0, 26.0], [1000.0, 10.0]]
+    assert scaled.errors.tolist() == result.errors.tolist()
+    assert result.scaled(1.0) is result
+    with pytest.raises(ValueError, match="factor must be positive"):
+        result.scaled(0.0)
+
+
+def test_sparse_columns_must_agree() -> None:
+    points, errors = np.zeros((2, 2), dtype=np.float32), np.zeros(2, dtype=np.float32)
+    flags = np.ones(2, dtype=np.bool_)
+    with pytest.raises(ValueError, match="same length"):
+        SparseFlowResult(points, points[:1], flags, errors)
+    with pytest.raises(ValueError, match="is_tracked must have length"):
+        SparseFlowResult(points, points, flags[:1], errors)
+    with pytest.raises(ValueError, match="errors must have length"):
+        SparseFlowResult(points, points, flags, errors[:1])
+    with pytest.raises(ValueError, match="source_coordinates must have shape"):
+        SparseFlowResult(np.zeros((2, 3), dtype=np.float32), points, flags, errors)
+
+
+def test_misshapen_seed_coordinates_are_rejected(textured_image: ImageArray) -> None:
+    processor = SparseFlowProcessor(parameters=SparseFlowParameters())
+    with pytest.raises(ValueError, match="source_coordinates must have shape"):
+        processor.run(
+            textured_image, textured_image, source_coordinates=np.zeros((2, 3), dtype=np.float32)
+        )
+
+
+def test_only_rlof_needs_colour() -> None:
+    assert SparseFlowAlgorithm.RLOF.is_color_required
+    assert not SparseFlowAlgorithm.PYRAMIDAL_LUCAS_KANADE.is_color_required
+
+
+@pytest.mark.parametrize("shape", [(4,), (0, 5), (5, 0, 3), (2, 2, 3, 1)])
+def test_an_image_without_pixels_or_of_another_rank_is_rejected(shape: tuple[int, ...]) -> None:
+    image = np.zeros(shape, dtype=np.uint8)
+    processor = FarnebackFlowProcessor(parameters=FarnebackParameters())
+    with pytest.raises(ValueError, match="image must"):
+        processor.run(image, image)

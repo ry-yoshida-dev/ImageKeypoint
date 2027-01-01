@@ -9,14 +9,26 @@ from image_tools import FixedScaleResizer, Interpolation
 
 from image_keypoint import (
     AgastParameters,
+    AgastType,
+    AkazeDescriptorType,
+    AkazeParameters,
     DescriptorKind,
     DetectionMethod,
+    DetectionMethodConfig,
     DetectionParameters,
     DetectionResult,
+    Diffusivity,
+    DistanceMetric,
     FastParameters,
+    FastType,
     HarrisParameters,
     ImageArray,
+    KazeParameters,
+    KeypointArray,
+    KeypointMatcher,
+    MatchingParameters,
     OrbParameters,
+    OrbScoreType,
     ShiTomasiParameters,
     SiftDescriptorNormalization,
     SiftParameters,
@@ -360,3 +372,163 @@ def test_a_result_carries_the_shape_of_its_image(textured_image: ImageArray) -> 
     assert result.scaled(2.0).image_shape == (2 * height, 2 * width)
     with pytest.raises(ValueError, match="image_shape"):
         _ = DetectionResult(result.method, result.keypoints, result.descriptors, (0, 10))
+
+
+@pytest.mark.parametrize("descriptor_type", list(AkazeDescriptorType), ids=lambda t: t.value)
+def test_akaze_descriptors_are_of_the_kind_their_type_names(
+    descriptor_type: AkazeDescriptorType, textured_image: ImageArray
+) -> None:
+    parameters = AkazeParameters(descriptor_type=descriptor_type)
+    result = parameters.build_detector().detect(textured_image)
+    assert len(result) > 0
+    assert result.descriptor_kind is descriptor_type.descriptor_kind
+
+
+@pytest.mark.parametrize("descriptor_type", list(AkazeDescriptorType), ids=lambda t: t.value)
+def test_only_oriented_akaze_descriptors_match_a_turned_image(
+    descriptor_type: AkazeDescriptorType, textured_image: ImageArray
+) -> None:
+    detector = AkazeParameters(descriptor_type=descriptor_type).build_detector()
+    parameters = MatchingParameters(descriptor_kind=descriptor_type.descriptor_kind)
+    matched = KeypointMatcher(parameters).match(
+        detector.detect(textured_image),
+        detector.detect(np.ascontiguousarray(np.rot90(textured_image))),
+    )
+    # A quarter turn takes the pixel (x, y) to (y, width - 1 - x).
+    turned = np.stack(
+        [
+            matched.query_coordinates[:, 1],
+            textured_image.shape[1] - 1 - matched.query_coordinates[:, 0],
+        ],
+        axis=1,
+    )
+    is_correct = np.hypot(*(matched.gallery_coordinates - turned).T) < 3.0
+    if descriptor_type.is_rotation_invariant:
+        assert np.count_nonzero(is_correct) > 50
+    else:
+        assert np.count_nonzero(is_correct) < 10
+
+
+@pytest.mark.parametrize("parameter_class", [KazeParameters, AkazeParameters])
+def test_every_diffusivity_builds_another_scale_space(
+    parameter_class: type[KazeParameters | AkazeParameters], textured_image: ImageArray
+) -> None:
+    found = {
+        parameter_class(diffusivity=diffusivity)
+        .build_detector()
+        .detect(textured_image)
+        .keypoints.responses.tobytes()
+        for diffusivity in Diffusivity
+    }
+    assert len(found) == len(Diffusivity)
+
+
+def test_orb_ranks_by_the_chosen_score(textured_image: ImageArray) -> None:
+    fast, harris = (
+        OrbParameters(score_type=score).build_detector().detect(textured_image).keypoints.responses
+        for score in (OrbScoreType.FAST, OrbScoreType.HARRIS)
+    )
+    # A FAST score is a whole number of grey levels; a Harris score is a small fraction.
+    assert bool(np.all(fast == np.rint(fast)))
+    assert bool(np.all(fast >= OrbParameters().fast_threshold))
+    assert bool(np.all(np.abs(harris) < 1.0))
+
+
+def test_every_segment_test_runs(textured_image: ImageArray) -> None:
+    counts = [
+        len(parameters.build_detector().detect(textured_image))
+        for parameters in (
+            *(FastParameters(detector_type=kind) for kind in FastType),
+            *(AgastParameters(detector_type=kind) for kind in AgastType),
+        )
+    ]
+    assert min(counts) > 0
+    assert len({kind.cv2_flag for kind in FastType}) == len(FastType)
+    assert len({kind.cv2_flag for kind in AgastType}) == len(AgastType)
+
+
+@pytest.mark.parametrize("parameter_class", [HarrisParameters, ShiTomasiParameters])
+def test_corners_of_a_square_are_found_where_they_are(
+    parameter_class: type[HarrisParameters | ShiTomasiParameters],
+) -> None:
+    image = np.zeros((60, 80), dtype=np.uint8)
+    image[20:40, 30:60] = 255
+    result = parameter_class(response_threshold=0.5).build_detector().detect(image)
+    corners = np.array([[30, 20], [59, 20], [30, 39], [59, 39]])
+    offsets = np.max(np.abs(result.coordinates[:, np.newaxis] - corners), axis=2)
+    assert bool(np.all(np.min(offsets, axis=0) <= 1.0))
+    assert bool(np.all(np.min(offsets, axis=1) <= 1.0))
+
+
+@pytest.mark.parametrize("parameter_class", [HarrisParameters, ShiTomasiParameters])
+def test_an_image_without_corners_gives_an_empty_result(
+    parameter_class: type[HarrisParameters | ShiTomasiParameters],
+    textured_image: ImageArray,
+) -> None:
+    detector = parameter_class().build_detector()
+    assert detector.detect(np.full((40, 40), 90, dtype=np.uint8)).is_empty
+    assert detector.detect(textured_image, np.zeros_like(textured_image)).is_empty
+
+
+def test_invariance_is_reported_per_method() -> None:
+    invariant = {"SIFT", "KAZE", "AKAZE", "ORB", "BRISK"}
+    assert {method.value for method in DetectionMethod if method.is_scale_invariant} == invariant
+    assert {method.value for method in DetectionMethod if method.is_rotation_invariant} == invariant
+
+
+def test_descriptor_kinds_know_their_metric_and_storage() -> None:
+    assert DescriptorKind.BINARY.distance_metric is DistanceMetric.HAMMING
+    assert DescriptorKind.FLOAT.distance_metric is DistanceMetric.L2
+    assert DescriptorKind.BINARY.numpy_dtype == np.uint8
+    assert DescriptorKind.FLOAT.numpy_dtype == np.float32
+    with pytest.raises(ValueError, match="no metric"):
+        _ = DescriptorKind.NONE.distance_metric
+    with pytest.raises(ValueError, match="no storage dtype"):
+        _ = DescriptorKind.NONE.numpy_dtype
+
+
+def make_result() -> DetectionResult:
+    return DetectionResult(
+        method=DetectionMethod.SIFT,
+        keypoints=KeypointArray.from_coordinates(
+            np.array([[1.0, 1.0], [8.0, 2.0], [3.0, 7.0]]), responses=np.array([1.0, 3.0, 2.0])
+        ),
+        descriptors=np.arange(6, dtype=np.float32).reshape(3, 2),
+    )
+
+
+def test_filters_keep_keypoints_and_descriptors_together() -> None:
+    result = make_result()
+    mask = np.zeros((10, 10), dtype=np.uint8)
+    mask[:, 5:] = 1
+    for kept in (
+        result.filtered_by_mask(mask),
+        result.filtered(np.array([False, True, False])),
+        result.top_by_response(1),
+    ):
+        assert kept.coordinates.tolist() == [[8.0, 2.0]]
+        assert kept.descriptors is not None
+        assert kept.descriptors.tolist() == [[2.0, 3.0]]
+    assert result.top_by_response(3) is result
+    assert result.top_by_response(0).is_empty
+
+
+def test_misaligned_results_are_rejected() -> None:
+    result = make_result()
+    with pytest.raises(ValueError, match="is_kept must have shape"):
+        result.filtered(np.array([True]))
+    with pytest.raises(ValueError, match="count must not be negative"):
+        result.top_by_response(-1)
+    with pytest.raises(ValueError, match="one row per keypoint"):
+        DetectionResult(result.method, result.keypoints, np.zeros((2, 2), dtype=np.float32))
+    with pytest.raises(ValueError, match=r"descriptors must have shape \(N, D\)"):
+        DetectionResult(result.method, result.keypoints, np.zeros(3, dtype=np.float32))
+
+
+def test_equal_method_configurations_compare_equal() -> None:
+    configuration = DetectionMethodConfig(DetectionMethod.ORB)
+    explicit = DetectionMethodConfig(DetectionMethod.ORB, {"feature_count": 500})
+    assert configuration == explicit
+    assert hash(configuration) == hash(explicit)
+    assert configuration != DetectionMethodConfig(DetectionMethod.ORB, {"feature_count": 501})
+    assert configuration != DetectionMethodConfig(DetectionMethod.BRISK)

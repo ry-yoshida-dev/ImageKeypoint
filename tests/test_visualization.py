@@ -8,11 +8,15 @@ from image_keypoint import (
     DenseFlowDrawer,
     DenseFlowResult,
     DescriptorKind,
+    DetectionMethod,
+    DetectionResult,
     ImageArray,
     KeypointArray,
     KeypointDrawer,
     KeypointMatcher,
+    MatchArray,
     MatchDrawer,
+    MatchedDetections,
     MatchingParameters,
     SideBySideLayout,
     SiftParameters,
@@ -117,3 +121,110 @@ def test_color_reaches_opencv_in_blue_green_red_order() -> None:
 def test_color_rejects_a_channel_outside_eight_bits() -> None:
     with pytest.raises(ValueError, match="green must lie in"):
         Color(red=0, green=256, blue=0)
+
+
+def blank(height: int = 40, width: int = 60) -> ImageArray:
+    return np.zeros((height, width), dtype=np.uint8)
+
+
+def drawn_extent(canvas: ImageArray) -> tuple[int, int, int, int]:
+    """
+    Find the box around the pixels that are not black.
+
+    Returns
+    -------
+    tuple[int, int, int, int]
+        First and last column, then first and last row.
+    """
+    rows, columns = np.nonzero(canvas.any(axis=2))
+    column_list: list[int] = columns.tolist()
+    row_list: list[int] = rows.tolist()
+    return min(column_list), max(column_list), min(row_list), max(row_list)
+
+
+@pytest.mark.parametrize(
+    ("drawer", "size", "radius"),
+    [
+        (KeypointDrawer(is_angle_drawn=False), 20.0, 10),
+        (KeypointDrawer(is_angle_drawn=False, is_size_drawn=False, fallback_radius=5), 20.0, 5),
+        (KeypointDrawer(is_angle_drawn=False, fallback_radius=4), np.nan, 4),
+        (KeypointDrawer(is_angle_drawn=False), 0.0, 1),
+    ],
+    ids=["size", "size_ignored", "size_unknown", "size_zero"],
+)
+def test_a_keypoint_is_circled_at_half_its_size(
+    drawer: KeypointDrawer, size: float, radius: int
+) -> None:
+    keypoints = KeypointArray.from_coordinates(np.array([[30.0, 15.0]]), sizes=np.array([size]))
+    canvas = drawer.draw(blank(), keypoints)
+    expected = (30 - radius, 30 + radius, 15 - radius, 15 + radius)
+    assert drawn_extent(canvas) == expected
+
+
+def test_the_orientation_points_along_the_angle() -> None:
+    keypoints = KeypointArray.from_coordinates(
+        np.array([[30.0, 15.0]]), sizes=np.array([20.0]), angles=np.array([90.0])
+    )
+    canvas = KeypointDrawer().draw(blank(), keypoints)
+    # Angles turn from x towards y, which points down in an image.
+    assert bool(np.all(canvas[15:26, 30, 1] == 255))
+    assert not canvas[7:15, 30].any()
+
+
+@pytest.mark.parametrize(
+    ("layout", "finish"),
+    [(SideBySideLayout.HORIZONTAL, (60 + 5, 10)), (SideBySideLayout.VERTICAL, (5, 40 + 10))],
+)
+@pytest.mark.parametrize("is_point_drawn", [True, False])
+def test_a_match_ends_on_its_gallery_keypoint(
+    layout: SideBySideLayout, finish: tuple[int, int], is_point_drawn: bool
+) -> None:
+    query, gallery = (
+        DetectionResult(
+            DetectionMethod.FAST, KeypointArray.from_coordinates(np.array([point])), None
+        )
+        for point in ([20.0, 30.0], [5.0, 10.0])
+    )
+    matched = MatchedDetections(
+        query, gallery, MatchArray(np.array([0]), np.array([0]), np.array([0.0]))
+    )
+    drawer = MatchDrawer(layout=layout, is_point_drawn=is_point_drawn)
+    canvas = drawer.draw(blank(), blank(20, 30), matched)
+    color = drawer.point_color if is_point_drawn else drawer.line_color
+    for column, row in ((20, 30), finish):
+        assert tuple(canvas[row, column].tolist()) == color.to_bgr()
+    radius = drawer.point_radius if is_point_drawn else 0
+    columns, rows = sorted((20, finish[0])), sorted((30, finish[1]))
+    assert drawn_extent(canvas) == (
+        columns[0] - radius,
+        columns[1] + radius,
+        rows[0] - radius,
+        rows[1] + radius,
+    )
+
+
+@pytest.mark.parametrize("size", [1, 2])
+@pytest.mark.parametrize(
+    ("max_magnitude", "value"), [(None, 255), (10.0, 127), (2.0, 255)], ids=str
+)
+def test_dense_flow_brightness_is_relative_to_the_reference(
+    size: int, max_magnitude: float | None, value: int
+) -> None:
+    flow = np.zeros((1, size, 2), dtype=np.float32)
+    flow[0, 0, 0] = 5.0
+    canvas = DenseFlowDrawer(max_magnitude=max_magnitude).draw(DenseFlowResult(flow=flow))
+    # Motion to the right has hue 0, which is red.
+    assert canvas[0, 0].tolist() == [0, 0, value]
+
+
+def test_sparse_flow_drawer_magnifies_and_can_leave_out_the_losses() -> None:
+    result = SparseFlowResult(
+        source_coordinates=np.array([[10.0, 20.0], [50.0, 35.0]]),
+        target_coordinates=np.array([[15.0, 20.0], [50.0, 35.0]]),
+        is_tracked=np.array([True, False]),
+        errors=np.zeros(2, dtype=np.float32),
+    )
+    canvas = SparseFlowDrawer(magnification=4.0, is_lost_drawn=False).draw(blank(), result)
+    left, right, _, _ = drawn_extent(canvas)
+    assert (left, right) == (10, 30)
+    assert not canvas[30:].any()

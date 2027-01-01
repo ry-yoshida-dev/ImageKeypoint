@@ -226,3 +226,57 @@ def test_array_valued_types_compare_by_identity() -> None:
     assert keypoints == alias
     assert keypoints != same_values
     assert isinstance(hash(keypoints), int)
+
+
+def test_iteration_yields_the_records_in_order() -> None:
+    records = list(make_array())
+    assert [(record.x, record.y) for record in records] == [
+        (10.0, 20.0),
+        (30.0, 40.0),
+        (50.0, 60.0),
+    ]
+    assert len(make_array()) == 3
+
+
+def test_a_record_knows_which_attributes_were_measured() -> None:
+    bare = Keypoint(x=1.5, y=2.0)
+    assert not (bare.is_size_known or bare.is_angle_known or bare.is_response_known)
+    assert bare.coordinates.tolist() == [1.5, 2.0]
+    full = Keypoint(x=1.5, y=2.0, size=4.0, angle=0.0, response=0.0)
+    assert full.is_size_known and full.is_angle_known and full.is_response_known
+
+
+def test_structured_array_round_trip_keeps_every_column() -> None:
+    keypoints = KeypointArray.from_coordinates(
+        np.array([[1.0, 2.0], [3.0, 4.0]]),
+        sizes=np.array([5.0, 6.0]),
+        angles=np.array([7.0, 8.0]),
+        responses=np.array([9.0, 10.0]),
+        octaves=np.array([11, 12]),
+        class_ids=np.array([13, 14]),
+    )
+    restored = KeypointArray.from_structured_array(keypoints.to_structured_array())
+    assert restored[1] == Keypoint(3.0, 4.0, 6.0, 8.0, 10.0, 12, 14)
+    joined = KeypointArray.concatenate([keypoints, restored])
+    assert joined[3] == joined[1] == keypoints[1]
+
+
+def test_malformed_input_is_rejected() -> None:
+    keypoints = make_array()
+    with pytest.raises(ValueError, match="records dtype"):
+        KeypointArray.from_structured_array(np.zeros(2, dtype=np.float32))
+    with pytest.raises(ValueError, match="mask must have shape"):
+        keypoints.within_mask(np.ones((4, 4, 1), dtype=np.uint8))
+    with pytest.raises(ValueError, match="count must not be negative"):
+        keypoints.top_by_response(-1)
+    with pytest.raises(ValueError, match="count must not be negative"):
+        keypoints.strongest_indices(-1)
+    with pytest.raises(ValueError, match="is_kept must have shape"):
+        keypoints.strongest_indices(1, np.array([True]))
+    with pytest.raises(ValueError, match="octaves must have length"):
+        KeypointArray.from_coordinates(np.zeros((3, 2)), octaves=np.zeros(2, dtype=np.int32))
+
+
+def test_asking_for_no_keypoints_returns_none() -> None:
+    assert make_array().strongest_indices(0).tolist() == []
+    assert make_array().top_by_response(0).is_empty

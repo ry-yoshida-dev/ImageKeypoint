@@ -9,18 +9,25 @@ from image_keypoint import (
     CrossCheckFilter,
     CrossCheckMethod,
     DescriptorKind,
+    DetectionMethod,
+    DetectionResult,
     DistanceCalculator,
     DistanceMetric,
     FastParameters,
+    GeometricEstimation,
     GeometricModel,
+    GeometricModelFitter,
     ImageArray,
+    KeypointArray,
     KeypointMatcher,
     KnnMatchArray,
     MatchArray,
+    MatchedDetections,
     MatchingParameters,
     NumpyKnnSearcher,
     NumpySearchParameters,
     OrbParameters,
+    RobustEstimator,
     SearchMethod,
     SearchMethodConfig,
     SiftParameters,
@@ -417,8 +424,6 @@ def test_outlier_filtering_needs_enough_matches(
 def test_matched_detections_rejects_out_of_range_indices(
     textured_image: ImageArray,
 ) -> None:
-    from image_keypoint import MatchedDetections
-
     result = SiftParameters().build_detector().detect(textured_image)
     with pytest.raises(ValueError, match="match indices must lie"):
         MatchedDetections(
@@ -544,3 +549,238 @@ def test_matching_without_the_ratio_test_keeps_every_nearest_neighbor(
     assert set(
         zip(matches.query_indices.tolist(), matches.gallery_indices.tolist(), strict=True)
     ) == {(match.queryIdx, match.trainIdx) for match in expected}
+
+
+def test_ratio_threshold_must_lie_inside_the_unit_interval() -> None:
+    neighbors = KnnMatchArray(np.array([0]), np.array([[3, 4]]), np.array([[1.0, 10.0]]))
+    for threshold in (0.0, 1.0):
+        with pytest.raises(ValueError, match="threshold must lie"):
+            neighbors.apply_ratio_test(threshold)
+
+
+def test_neighbor_columns_must_agree() -> None:
+    queries, neighbors = np.array([0, 1]), np.array([[0, 1], [1, 0]])
+    with pytest.raises(ValueError, match="gallery_indices must have shape"):
+        KnnMatchArray(queries, queries, queries)
+    with pytest.raises(ValueError, match="same shape"):
+        KnnMatchArray(queries, neighbors, neighbors[:, :1])
+    with pytest.raises(ValueError, match="one entry per row"):
+        KnnMatchArray(queries[:1], neighbors, neighbors)
+    with pytest.raises(ValueError, match="neighbor_count must be at least 1"):
+        KnnMatchArray.empty(neighbor_count=0)
+
+
+def test_selecting_neighbors_keeps_the_columns_together() -> None:
+    neighbors = KnnMatchArray(
+        query_indices=np.array([0, 1]),
+        gallery_indices=np.array([[3, 4], [5, 6]]),
+        distances=np.array([[1.0, 2.0], [3.0, 4.0]]),
+    ).select(np.array([1]))
+    assert neighbors.best().gallery_indices.tolist() == [5]
+    assert (neighbors.query_indices.tolist(), neighbors.distances.tolist()) == ([1], [[3.0, 4.0]])
+    assert not neighbors.is_empty
+    assert neighbors.select(np.array([False])).is_empty
+
+
+def test_match_filters_keep_the_expected_rows() -> None:
+    matches = MatchArray(
+        query_indices=np.array([0, 1, 2, 3]),
+        gallery_indices=np.array([7, 8, 7, 8]),
+        distances=np.array([4.0, 1.0, 2.0, 1.0]),
+    )
+    assert matches.mean_distance == 2.0
+    assert matches.filtered_by_distance(2.0).query_indices.tolist() == [1, 2, 3]
+    # Queries 1 and 3 tie for gallery 8; the lower row wins.
+    assert matches.unique_by_gallery().query_indices.tolist() == [1, 2]
+    assert MatchArray.empty().unique_by_query().is_empty
+    with pytest.raises(ValueError, match="count must not be negative"):
+        matches.top_by_distance(-1)
+
+
+@pytest.mark.parametrize("method", list(SearchMethod), ids=lambda method: method.value)
+@pytest.mark.parametrize("kind", [DescriptorKind.FLOAT, DescriptorKind.BINARY])
+def test_every_search_finds_the_copies_of_the_query(
+    method: SearchMethod, kind: DescriptorKind
+) -> None:
+    rng = np.random.default_rng(3)
+    binary = rng.integers(0, 256, (80, BINARY_DIMENSION), dtype=np.uint8)
+    gallery = binary if kind is DescriptorKind.BINARY else binary.astype(np.float32)
+    rows = rng.permutation(80)[:30]
+    searcher = SearchMethodConfig(method).build_searcher(kind.distance_metric)
+    found = searcher.search(gallery[rows], gallery, 1)
+    assert found.query_indices.tolist() == list(range(30))
+    assert found.gallery_indices[:, 0].tolist() == rows.tolist()
+    assert np.allclose(found.distances, 0.0)
+    assert searcher.search(gallery[:0], gallery, 3).gallery_indices.shape == (0, 3)
+    with pytest.raises(ValueError, match="neighbor_count must be at least 1"):
+        searcher.search(gallery, gallery, 0)
+
+
+@pytest.mark.parametrize(
+    "method",
+    [method for method in SearchMethod if method.is_exact],
+    ids=lambda method: method.value,
+)
+def test_exact_searches_report_the_same_hamming_distances(
+    method: SearchMethod, binary_descriptors: tuple[np.ndarray, np.ndarray]
+) -> None:
+    query, gallery = binary_descriptors
+    searcher = SearchMethodConfig(method).build_searcher(DistanceMetric.HAMMING)
+    found = searcher.search(query, gallery, 1)
+    nearest = [
+        min(int.from_bytes((row ^ other).tobytes()).bit_count() for other in gallery)
+        for row in query
+    ]
+    assert found.distances[:, 0].tolist() == nearest
+
+
+def test_only_flann_is_approximate() -> None:
+    assert [method for method in SearchMethod if not method.is_exact] == [SearchMethod.FLANN]
+
+
+def test_maximum_distance_is_inclusive_and_positive() -> None:
+    query = np.zeros((1, 4), dtype=np.float32)
+    gallery = np.array([[3.0, 4.0, 0.0, 0.0]], dtype=np.float32)
+    for max_distance, count in ((5.0, 1), (4.9, 0)):
+        parameters = MatchingParameters(
+            descriptor_kind=DescriptorKind.FLOAT,
+            is_ratio_test_enabled=False,
+            max_distance=max_distance,
+        )
+        assert len(KeypointMatcher(parameters).match_descriptors(query, gallery)) == count
+    with pytest.raises(ValueError, match="max_distance must be positive"):
+        MatchingParameters(descriptor_kind=DescriptorKind.FLOAT, max_distance=0.0)
+    with pytest.raises(ValueError, match="neighbor_count must be at least 1"):
+        MatchingParameters(
+            descriptor_kind=DescriptorKind.FLOAT, neighbor_count=0, is_ratio_test_enabled=False
+        )
+
+
+def test_search_neighbors_returns_the_configured_count(
+    float_descriptors: tuple[np.ndarray, np.ndarray],
+) -> None:
+    parameters = MatchingParameters(descriptor_kind=DescriptorKind.FLOAT, neighbor_count=5)
+    found = KeypointMatcher(parameters).search_neighbors(*float_descriptors)
+    assert found.gallery_indices.shape == (60, 5)
+
+
+def make_detections(
+    coordinates: list[list[float]], descriptors: np.ndarray | None
+) -> DetectionResult:
+    keypoints = KeypointArray.from_coordinates(np.array(coordinates))
+    return DetectionResult(DetectionMethod.SIFT, keypoints, descriptors)
+
+
+def test_matched_detections_measure_the_motion_from_query_to_gallery() -> None:
+    descriptors = np.arange(6, dtype=np.float32).reshape(3, 2)
+    query = make_detections([[0.0, 0.0], [10.0, 10.0], [20.0, 20.0]], descriptors)
+    gallery = make_detections([[3.0, 4.0], [10.0, 4.0], [20.0, 35.0]], 10 * descriptors)
+    matches = MatchArray(np.array([2, 0, 1]), np.array([2, 0, 1]), np.array([0, 0, 0]))
+    matched = MatchedDetections(query, gallery, matches)
+    assert matched.displacements.tolist() == [[0.0, 15.0], [3.0, 4.0], [0.0, -6.0]]
+    assert matched.displacement_magnitudes.tolist() == [15.0, 5.0, 6.0]
+    assert np.allclose(matched.mean_displacement, [1.0, 13.0 / 3.0])
+    assert matched.median_displacement.tolist() == [0.0, 4.0]
+    assert matched.query_keypoints.x.tolist() == [20.0, 0.0, 10.0]
+    assert matched.gallery_keypoints.y.tolist() == [35.0, 4.0, 4.0]
+    assert matched.query_descriptors.tolist() == descriptors[[2, 0, 1]].tolist()
+    assert matched.gallery_descriptors.tolist() == (10 * descriptors[[2, 0, 1]]).tolist()
+    nothing = matched.select(np.zeros(3, dtype=np.bool_))
+    assert bool(np.all(np.isnan(nothing.mean_displacement)))
+    assert bool(np.all(np.isnan(nothing.median_displacement)))
+
+
+def test_matched_detections_sort_by_distance() -> None:
+    side = make_detections([[0.0, 0.0], [1.0, 1.0]], None)
+    matches = MatchArray(np.array([0, 1]), np.array([1, 0]), np.array([2.0, 1.0]))
+    matched = MatchedDetections(side, side, matches).sorted_by_distance()
+    assert matched.matches.query_indices.tolist() == [1, 0]
+    with pytest.raises(ValueError, match="query detection result carries no descriptors"):
+        _ = matched.query_descriptors
+    with pytest.raises(ValueError, match="gallery detection result carries no descriptors"):
+        _ = matched.gallery_descriptors
+
+
+def test_matcher_rejects_descriptors_of_different_widths() -> None:
+    matcher = KeypointMatcher(MatchingParameters(descriptor_kind=DescriptorKind.FLOAT))
+    query, gallery = (
+        make_detections([[0.0, 0.0]], np.zeros((1, width), dtype=np.float32)) for width in (64, 128)
+    )
+    with pytest.raises(ValueError, match="same width"):
+        matcher.match(query, gallery)
+
+
+@pytest.fixture(scope="module")
+def correspondences() -> tuple[np.ndarray, np.ndarray]:
+    """
+    Points of a plane seen by a second view 30 pixels to the right, a fifth of them wrong.
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray]
+        Query and gallery coordinates; every fifth row is an outlier.
+    """
+    rng = np.random.default_rng(11)
+    query = rng.uniform(0.0, 500.0, (100, 2))
+    gallery = query + np.array([30.0, 0.0])
+    gallery[::5] += rng.uniform(80.0, 200.0, (20, 2))
+    return query.astype(np.float32), gallery.astype(np.float32)
+
+
+@pytest.mark.parametrize("estimator", list(RobustEstimator), ids=lambda e: e.value)
+def test_every_estimator_finds_the_homography(
+    estimator: RobustEstimator, correspondences: tuple[np.ndarray, np.ndarray]
+) -> None:
+    fitter = GeometricModelFitter(model=GeometricModel.HOMOGRAPHY, estimator=estimator)
+    estimation = fitter.estimate(*correspondences)
+    is_expected = np.arange(100) % 5 != 0
+    assert np.array_equal(estimation.is_inlier, is_expected)
+    assert (estimation.inlier_count, estimation.inlier_ratio) == (80, 0.8)
+    expected = np.array([[1.0, 0.0, 30.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+    assert np.allclose(estimation.matrix, expected, atol=1e-2)
+
+
+@pytest.mark.parametrize("estimator", list(RobustEstimator), ids=lambda e: e.value)
+def test_every_estimator_finds_a_fundamental_matrix(estimator: RobustEstimator) -> None:
+    # Two cameras side by side see a point at depth z shifted along its row by f b / z.
+    rng = np.random.default_rng(13)
+    query = rng.uniform(0.0, 500.0, (120, 2)).astype(np.float32)
+    gallery = query.copy()
+    gallery[:, 0] -= rng.uniform(20.0, 90.0, 120).astype(np.float32)
+    gallery[::6, 1] += 60.0
+    fitter = GeometricModelFitter(model=GeometricModel.FUNDAMENTAL, estimator=estimator)
+    estimation = fitter.estimate(query, gallery)
+    is_on_row = np.arange(120) % 6 != 0
+    assert np.count_nonzero(estimation.is_inlier & is_on_row) >= 95
+    assert np.count_nonzero(estimation.is_inlier & ~is_on_row) <= 2
+    sides = [np.column_stack([side, np.ones(120)])[is_on_row] for side in (query, gallery)]
+    lines = sides[0] @ estimation.matrix.T
+    distances = np.abs(np.sum(sides[1] * lines, axis=1)) / np.hypot(lines[:, 0], lines[:, 1])
+    assert float(np.median(distances)) < 0.5
+
+
+def test_geometry_input_is_validated(correspondences: tuple[np.ndarray, np.ndarray]) -> None:
+    query, gallery = correspondences
+    fitter = GeometricModelFitter()
+    with pytest.raises(ValueError, match="gallery_coordinates must have shape"):
+        fitter.estimate(query, np.zeros((100, 3), dtype=np.float32))
+    with pytest.raises(ValueError, match="same length"):
+        fitter.estimate(query, gallery[:-1])
+    with pytest.raises(ValueError, match="at least 7 correspondences"):
+        fitter.estimate(query[:6], gallery[:6])
+    with pytest.raises(ValueError, match="matrix must be 2-D"):
+        GeometricEstimation(GeometricModel.HOMOGRAPHY, np.zeros(9), np.ones(4, dtype=np.bool_))
+
+
+def test_points_without_a_homography_raise() -> None:
+    line = np.repeat(np.arange(10, dtype=np.float32), 2).reshape(-1, 2)
+    fitter = GeometricModelFitter(model=GeometricModel.HOMOGRAPHY)
+    with pytest.raises(RuntimeError, match="no consistent homography"):
+        fitter.estimate(line, line)
+
+
+def test_the_inlier_ratio_of_nothing_is_not_a_number() -> None:
+    estimation = GeometricEstimation(
+        GeometricModel.HOMOGRAPHY, np.eye(3), np.empty(0, dtype=np.bool_)
+    )
+    assert np.isnan(estimation.inlier_ratio)

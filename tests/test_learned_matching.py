@@ -19,6 +19,8 @@ from image_keypoint import (
     ImageArray,
     KeypointArray,
     LearnedDetectionParameters,
+    LearnedMatchingMethod,
+    LearnedMatchingMethodConfig,
     LearnedMatchingParameters,
     LightGlueModel,
     LightGlueParameters,
@@ -28,6 +30,7 @@ from image_keypoint import (
     SiftParameters,
 )
 from image_keypoint.matching.learned.methods.light_glue.network import LightGlueNetwork
+from image_keypoint.matching.learned.methods.loma.matcher import LomaMatcher
 from image_keypoint.matching.learned.methods.loma.network import LomaNetwork
 from image_keypoint.matching.learned.network import MutualMatches
 from image_keypoint.weights import WeightsLoader
@@ -198,3 +201,143 @@ def test_the_true_homography_is_recovered(
     corners = np.array([[0, 0, 1], [319, 0, 1], [0, 239, 1], [319, 239, 1]], dtype=np.float64).T
     expected, actual = true_homography @ corners, estimation.matrix @ corners
     assert np.abs(expected[:2] / expected[2] - actual[:2] / actual[2]).max() < 1.0
+
+
+@pytest.mark.usefixtures("untrained")
+def test_loma_reads_positions_relative_to_the_image() -> None:
+    matcher = LomaParameters(model=LomaModel.LOMA_B64, device=Device.CPU).build_matcher()
+    assert isinstance(matcher, LomaMatcher)
+    seen: list[torch.Tensor] = []
+
+    def record(module: torch.nn.Module, inputs: tuple[torch.Tensor, ...]) -> None:
+        seen.extend(inputs[2:4])
+
+    _ = matcher.network.register_forward_pre_hook(record)
+    # Pixel centres lie at halves, so an image of 100 x 200 spans -0.5 to 99.5 and 199.5.
+    keypoints = KeypointArray.from_coordinates(
+        np.array([[-0.5, -0.5], [199.5, 99.5], [99.5, 24.5]])
+    )
+    side = DetectionResult(
+        DetectionMethod.DAD, keypoints, np.ones((3, 64), dtype=np.float32), (100, 200)
+    )
+    _ = matcher.match(side, side)
+    expected = torch.tensor([[[-1.0, -1.0], [1.0, 1.0], [0.0, -0.5]]])
+    assert torch.equal(seen[0], expected)
+    assert torch.equal(seen[1], expected)
+
+
+class RunCounter:
+    """Counts the layers that were run."""
+
+    def __init__(self, *layers: torch.nn.Module) -> None:
+        self.count = 0
+        for layer in layers:
+            _ = layer.register_forward_hook(self._record)
+
+    def _record(self, module: torch.nn.Module, inputs: object, output: object) -> None:
+        self.count += 1
+
+
+def light_glue(
+    matchability: float, settled: float, *, stopping: float | None, pruning: float | None
+) -> LightGlueNetwork:
+    """
+    Build an untrained network that gives every keypoint the same confidences.
+
+    Parameters
+    ----------
+    matchability : float
+        Logit of having a match.
+    settled : float
+        Logit of being settled.
+    stopping : float | None
+        Share of settled keypoints at which to stop.
+    pruning : float | None
+        Confidence of having no match at which to drop a keypoint.
+
+    Returns
+    -------
+    LightGlueNetwork
+        Network for descriptors of 16 dimensions.
+    """
+    _ = torch.default_generator.manual_seed(0)
+    network = LightGlueNetwork(16, 2, stopping_confidence=stopping, pruning_confidence=pruning)
+    for name, parameter in network.named_parameters():
+        if "matchability" in name or "token_confidence" in name:
+            value = matchability if "matchability" in name else settled
+            _ = parameter.detach().fill_(value if name.endswith("bias") else 0.0)
+    return network.eval()
+
+
+@pytest.mark.parametrize(
+    ("matchability", "settled", "stopping", "is_matched"),
+    [
+        (10.0, 10.0, None, True),
+        (-10.0, 10.0, None, False),
+        # A keypoint that is not settled yet stays, whatever its matchability.
+        (-10.0, -10.0, 0.99, True),
+    ],
+    ids=["matchable", "unmatchable", "unsettled"],
+)
+def test_light_glue_drops_only_settled_keypoints_without_a_match(
+    matchability: float, settled: float, stopping: float | None, is_matched: bool
+) -> None:
+    network = light_glue(matchability, settled, stopping=stopping, pruning=0.95)
+    last_layer = RunCounter(network.transformers[-1])
+    generator = torch.Generator().manual_seed(1)
+    descriptors, positions = (torch.randn(1, 12, size, generator=generator) for size in (16, 2))
+    with torch.inference_mode():
+        found = network(descriptors, descriptors, positions, positions, -1.0)
+    # The last layer is only reached while both images still have keypoints.
+    assert last_layer.count == int(is_matched)
+    assert (len(found.query_indices) > 0) is is_matched
+
+
+@pytest.mark.parametrize(("settled", "layer_count"), [(10.0, 1), (-10.0, 9)])
+def test_light_glue_stops_once_the_keypoints_are_settled(settled: float, layer_count: int) -> None:
+    network = light_glue(10.0, settled, stopping=0.95, pruning=None)
+    layers = RunCounter(*network.transformers)
+    descriptors, positions = torch.ones(1, 4, 16), torch.zeros(1, 4, 2)
+    with torch.inference_mode():
+        _ = network(descriptors, descriptors, positions, positions, 0.0)
+    assert layers.count == layer_count
+
+
+@pytest.mark.usefixtures("untrained")
+def test_sift_without_orientations_is_rejected() -> None:
+    matcher = LightGlueParameters(model=LightGlueModel.SIFT, device=Device.CPU).build_matcher()
+    good = detections(DetectionMethod.SIFT, 5, 128)
+    bare = DetectionResult(
+        good.method,
+        KeypointArray.from_coordinates(good.coordinates),
+        good.descriptors,
+        good.image_shape,
+    )
+    with pytest.raises(ValueError, match="size and an orientation"):
+        _ = matcher.match(good, bare)
+
+
+def test_matcher_settings_state_the_length_of_their_descriptors() -> None:
+    assert [parameters.descriptor_dimension for parameters in MATCHERS] == [
+        *(128 for _ in LightGlueModel),
+        64,
+        256,
+    ]
+
+
+def test_larger_loma_matchers_have_more_channels() -> None:
+    channels = {model: model.dimension for model in LomaModel}
+    assert channels[LomaModel.LOMA_B] == channels[LomaModel.LOMA_R] == 256
+    assert channels[LomaModel.LOMA_L] == channels[LomaModel.COMMERCIAL_LOMA_L] == 512
+    assert channels[LomaModel.LOMA_G] == channels[LomaModel.COMMERCIAL_LOMA_G] == 1024
+
+
+def test_equal_matching_configurations_compare_equal() -> None:
+    default = LearnedMatchingMethodConfig(LearnedMatchingMethod.LIGHT_GLUE)
+    explicit = LearnedMatchingMethodConfig(
+        LearnedMatchingMethod.LIGHT_GLUE,
+        {"confidence_threshold": LightGlueParameters().confidence_threshold},
+    )
+    assert default == explicit
+    assert hash(default) == hash(explicit)
+    assert default != LearnedMatchingMethodConfig(LearnedMatchingMethod.LOMA)

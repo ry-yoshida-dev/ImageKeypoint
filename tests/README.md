@@ -12,6 +12,7 @@ matching and flow.
 | --------- | ----------- |
 | [`conftest.py`](./conftest.py) | Fixture images with a known homography and a known translation |
 | [`test_keypoint_array.py`](./test_keypoint_array.py) | `KeypointArray` invariants, selection, scaling and masking |
+| [`test_parameter_limits.py`](./test_parameter_limits.py) | The last accepted and the first rejected value of every bounded setting |
 | [`test_detection.py`](./test_detection.py) | Every detection method, settings reaching the backend, masking, scaling and validation |
 | [`test_matching.py`](./test_matching.py) | Distance exactness, backend agreement, filters against OpenCV, and geometric recovery |
 | [`test_flow.py`](./test_flow.py) | Dense and sparse flow against the known translation |

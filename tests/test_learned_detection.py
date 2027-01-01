@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -25,7 +27,7 @@ from image_keypoint.detection.methods.learned.dad.network import DadNetwork
 from image_keypoint.detection.methods.learned.disk.network import DiskNetwork
 from image_keypoint.detection.methods.learned.network_input import NetworkInput
 from image_keypoint.detection.methods.learned.score_map import ScoreMap
-from image_keypoint.weights import WeightsLoader
+from image_keypoint.weights import LomaWeights, WeightsLoader
 
 
 @pytest.fixture
@@ -173,3 +175,62 @@ def test_invalid_settings_are_rejected(values: dict[str, object], message: str) 
 def test_the_descriptor_size_must_fit_its_network() -> None:
     with pytest.raises(ValueError, match="multiple of 56"):
         _ = DadParameters(descriptor_input_size=500)
+
+
+def test_learned_descriptors_have_the_length_their_model_states() -> None:
+    assert {model.value: model.descriptor_dimension for model in AlikedModel} == {
+        "aliked-t16": 64,
+        "aliked-n16": 128,
+        "aliked-n16rot": 128,
+        "aliked-n32": 128,
+    }
+    assert [model.dimension for model in DedodeModel] == [64, 128, 256, 256, 256]
+
+
+@pytest.mark.parametrize("model", list(AlikedModel), ids=lambda model: model.value)
+def test_aliked_builds_descriptors_of_that_length(
+    model: AlikedModel, monkeypatch: pytest.MonkeyPatch, textured_image: ImageArray
+) -> None:
+    network = AlikedNetwork(model)
+    # The published weights fill the one parameter that starts as zeros.
+    _ = network.desc_head.agg_weights.detach().normal_()
+    state = dict(network.state_dict())
+
+    def load(loader: WeightsLoader, *values: object, **options: object) -> dict[str, torch.Tensor]:
+        return state
+
+    monkeypatch.setattr(WeightsLoader, "load", load)
+    parameters = AlikedParameters(
+        model=model, detection_threshold=0.0, device=Device.CPU, input_long_side=96
+    )
+    result = parameters.build_detector().detect(textured_image)
+    assert result.descriptors is not None
+    assert result.descriptor_dimension == model.descriptor_dimension
+    assert np.allclose(np.linalg.norm(result.descriptors, axis=1), 1.0, atol=1e-4)
+
+
+def test_every_descriptor_names_a_published_file() -> None:
+    for model in DedodeModel:
+        assert LomaWeights.CATALOG.get(model.weights_name).name == model.weights_name
+
+
+def test_the_large_descriptor_fits_any_multiple_of_its_patch() -> None:
+    # The meta device computes shapes only: the network itself has 300 million parameters.
+    with torch.device("meta"):
+        network = DedodeNetwork(DedodeModel.LOMA_G256)
+        dense = network(torch.zeros(1, 3, 112, 168))
+    assert dense.shape == (1, 256, 112, 168)
+
+
+def test_weights_are_read_from_a_local_file(tmp_path: Path) -> None:
+    path = tmp_path / "weights.pt"
+    first, second = torch.ones(2), torch.zeros(3)
+    torch.save({"model": {"a.bias": first, "b.bias": second}}, path)
+    weights = LomaWeights.CATALOG.get("loma_b64")
+    loader = WeightsLoader()
+    found = loader.load(weights, str(path), state_key="model", prefix="b.")
+    assert list(found) == ["bias"]
+    assert torch.equal(found["bias"], second)
+    assert set(loader.load(weights, str(path), state_key="model")) == {"a.bias", "b.bias"}
+    with pytest.raises(ValueError, match="no parameters starting with 'c.'"):
+        _ = loader.load(weights, str(path), state_key="model", prefix="c.")

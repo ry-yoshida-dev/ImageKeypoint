@@ -8,7 +8,6 @@ from array_type import UInt8Array
 from parameter_validator import ParameterValidator
 
 from ..flow import DenseFlowResult
-from ..image_processing import ArrayNormalizer
 from ..type_alias import ImageArray
 
 HUE_RANGE = 180.0
@@ -65,7 +64,7 @@ class DenseFlowDrawer:
             0.0,
             MAX_CHANNEL,
         ).astype(np.uint8)
-        return ArrayNormalizer.to_image(cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR))
+        return np.ascontiguousarray(cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR), dtype=np.uint8)
 
     def _reference_magnitude(self, magnitudes: np.ndarray) -> float:
         """

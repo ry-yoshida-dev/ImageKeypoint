@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from image_keypoint import ArrayNormalizer, ImageArray
+from image_keypoint import ImageArray
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -39,7 +39,7 @@ def textured_image() -> ImageArray:
         Grayscale image with shape ``(240, 320)``.
     """
     noise = np.random.default_rng(1234).random((IMAGE_HEIGHT, IMAGE_WIDTH)) * 255
-    return ArrayNormalizer.to_image(cv2.GaussianBlur(noise.astype(np.uint8), (5, 5), 0))
+    return np.ascontiguousarray(cv2.GaussianBlur(noise.astype(np.uint8), (5, 5), 0), dtype=np.uint8)
 
 
 @pytest.fixture(scope="session")
@@ -72,12 +72,13 @@ def warped_image(
     ImageArray
         Grayscale image with shape ``(240, 320)``.
     """
-    return ArrayNormalizer.to_image(
+    return np.ascontiguousarray(
         cv2.warpPerspective(
             textured_image,
             true_homography,
             (IMAGE_WIDTH, IMAGE_HEIGHT),
-        )
+        ),
+        dtype=np.uint8,
     )
 
 
@@ -92,13 +93,14 @@ def shifted_image(textured_image: ImageArray) -> ImageArray:
         Grayscale image with shape ``(240, 320)``.
     """
     translation = np.array([[1.0, 0.0, 6.0], [0.0, 1.0, -4.0]], dtype=np.float32)
-    return ArrayNormalizer.to_image(
+    return np.ascontiguousarray(
         cv2.warpAffine(
             textured_image,
             translation,
             (IMAGE_WIDTH, IMAGE_HEIGHT),
             borderMode=cv2.BORDER_REFLECT,
-        )
+        ),
+        dtype=np.uint8,
     )
 
 

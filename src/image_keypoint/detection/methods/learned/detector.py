@@ -3,11 +3,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
+import numpy as np
 import torch
 from array_type import UInt8Array
 from inference_engine import TorchDevicePlacement
 
-from ....image_processing import ArrayNormalizer
 from ....keypoint_array import KeypointArray
 from ....type_alias import ImageArray
 from ...detector import Detector
@@ -64,12 +64,14 @@ class LearnedDetector[ParametersT: LearnedDetectionParameters](Detector[Paramete
             return DetectionResult(
                 method=self.method,
                 keypoints=KeypointArray.from_coordinates(
-                    ArrayNormalizer.to_float32(coordinates.float().cpu().numpy()),
-                    responses=ArrayNormalizer.to_float32(features.scores.float().cpu().numpy()),
+                    np.ascontiguousarray(coordinates.float().cpu().numpy(), dtype=np.float32),
+                    responses=np.ascontiguousarray(
+                        features.scores.float().cpu().numpy(), dtype=np.float32
+                    ),
                 ),
                 descriptors=None
                 if descriptors is None
-                else ArrayNormalizer.to_float32(descriptors.float().cpu().numpy()),
+                else np.ascontiguousarray(descriptors.float().cpu().numpy(), dtype=np.float32),
             )
 
     def _network_shape(self, height: int, width: int) -> tuple[int, int]:

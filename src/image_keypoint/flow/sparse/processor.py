@@ -10,7 +10,6 @@ from array_type import Float32Array
 from image_tools import ChannelConverter
 
 from ...detection import KeypointDetector
-from ...image_processing import ArrayNormalizer
 from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .algorithm import SparseFlowAlgorithm
@@ -169,7 +168,9 @@ class SparseFlowProcessor(FlowProcessor[SparseFlowParameters]):
         SparseFlowResult
             Tracking outcome in working-frame coordinates.
         """
-        tracking_points = ArrayNormalizer.to_float32(source_coordinates.reshape(-1, 1, 2))
+        tracking_points = np.ascontiguousarray(
+            source_coordinates.reshape(-1, 1, 2), dtype=np.float32
+        )
         match self.parameters.algorithm:
             case SparseFlowAlgorithm.PYRAMIDAL_LUCAS_KANADE:
                 output = self._run_lucas_kanade(
@@ -220,9 +221,9 @@ class SparseFlowProcessor(FlowProcessor[SparseFlowParameters]):
             minEigThreshold=self.parameters.min_eigen_threshold,
         )
         return TrackerOutput(
-            target_coordinates=ArrayNormalizer.to_float32(target_points),
-            status=ArrayNormalizer.to_uint8(status),
-            errors=ArrayNormalizer.to_float32(errors),
+            target_coordinates=np.ascontiguousarray(target_points, dtype=np.float32),
+            status=np.ascontiguousarray(status, dtype=np.uint8),
+            errors=np.ascontiguousarray(errors, dtype=np.float32),
         )
 
     def _run_rlof(
@@ -271,9 +272,9 @@ class SparseFlowProcessor(FlowProcessor[SparseFlowParameters]):
             initial.target_coordinates.copy(),
         )
         return TrackerOutput(
-            target_coordinates=ArrayNormalizer.to_float32(target_points),
-            status=ArrayNormalizer.to_uint8(status),
-            errors=ArrayNormalizer.to_float32(errors),
+            target_coordinates=np.ascontiguousarray(target_points, dtype=np.float32),
+            status=np.ascontiguousarray(status, dtype=np.uint8),
+            errors=np.ascontiguousarray(errors, dtype=np.float32),
         )
 
     @staticmethod

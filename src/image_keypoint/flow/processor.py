@@ -3,7 +3,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from ..image_processing import ArrayNormalizer, ImageValidator
+import numpy as np
+
+from ..image_validator import ImageValidator
 from ..type_alias import ImageArray, MaskArray
 from .parameter import FlowParameters
 from .prepared_frames import PreparedFrames
@@ -61,7 +63,13 @@ class FlowProcessor[ParametersT: FlowParameters](ABC):
             If the frames are misshapen or disagree in size, or if the mask does not
             match them.
         """
-        ImageValidator.validate_image_pair(source_image, target_image)
+        ImageValidator.validate_image(source_image)
+        ImageValidator.validate_image(target_image)
+        if source_image.shape[:2] != target_image.shape[:2]:
+            raise ValueError(
+                "source_image and target_image must share the same spatial shape: "
+                + f"{source_image.shape[:2]} != {target_image.shape[:2]}"
+            )
         if mask is not None:
             ImageValidator.validate_mask(mask, source_image.shape[:2])
 
@@ -101,8 +109,8 @@ class FlowProcessor[ParametersT: FlowParameters](ABC):
         height, width = source_image.shape[:2]
         resizer = self.parameters.image_resizer
         return PreparedFrames(
-            source=ArrayNormalizer.to_image(resizer.resize(source_image)),
-            target=ArrayNormalizer.to_image(resizer.resize(target_image)),
+            source=np.ascontiguousarray(resizer.resize(source_image), dtype=np.uint8),
+            target=np.ascontiguousarray(resizer.resize(target_image), dtype=np.uint8),
             original_height=height,
             original_width=width,
         )

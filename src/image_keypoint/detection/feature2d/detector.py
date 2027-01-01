@@ -6,7 +6,6 @@ import cv2
 import numpy as np
 from array_type import UInt8Array
 
-from ...image_processing import ArrayNormalizer
 from ...type_alias import DescriptorArray, ImageArray
 from ..detector import Detector
 from ..result import DetectionResult
@@ -146,8 +145,8 @@ class Feature2DDetector(Detector[Feature2DParameters]):
             return None
         block = np.asarray(descriptors)
         if np.issubdtype(block.dtype, np.integer):
-            return ArrayNormalizer.to_uint8(block)
-        return ArrayNormalizer.to_float32(block)
+            return np.ascontiguousarray(block, dtype=np.uint8)
+        return np.ascontiguousarray(block, dtype=np.float32)
 
     @staticmethod
     def _normalize_descriptors(

@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 
 from image_keypoint import (
-    ArrayNormalizer,
     DenseFlowResult,
     FarnebackFlowProcessor,
     FarnebackParameters,
@@ -351,7 +350,7 @@ def test_rlof_reads_a_grayscale_frame_without_a_colour_round_trip(
 
     def counted(image: ImageArray, code: int) -> ImageArray:
         conversions.append(code)
-        return ArrayNormalizer.to_image(convert(image, code))
+        return np.ascontiguousarray(convert(image, code), dtype=np.uint8)
 
     monkeypatch.setattr(cv2, "cvtColor", counted)
     processor = SparseFlowProcessor(

@@ -5,8 +5,9 @@
 The package root holds the algorithm-independent value types: `KeypointArray`, the
 single-record `Keypoint` and the array aliases. Every public name is re-exported here, so
 `from image_keypoint import KeypointMatcher` is the intended import style.
-`read_only_view` is an internal helper. The learned methods are imported when they are first
-used, so the package itself loads without the packages of the `learned` extra.
+`ImageValidator` and `read_only_view` are internal helpers. The learned methods are imported
+when they are first used, so the package itself loads without the packages of the `learned`
+extra.
 
 ## Components
 
@@ -17,7 +18,7 @@ used, so the package itself loads without the packages of the `learned` extra.
 | [`read_only_view.py`](./read_only_view.py) | `read_only_view`, the read-only view every value type stores its columns as |
 | [`type_alias.py`](./type_alias.py) | Domain-specific aliases (images, masks, descriptors, selectors); dtype aliases come from `array_type` |
 | [`descriptor/`](./descriptor/README.md) | `DescriptorKind` and the `DistanceMetric` it implies |
-| [`image_processing/`](./image_processing/README.md) | Validation and dtype normalisation at the OpenCV boundary |
+| [`image_validator.py`](./image_validator.py) | `ImageValidator`, the shape checks of images and masks that detection and flow share |
 | [`detection/`](./detection/README.md) | Detectors, their parameters and `DetectionResult` |
 | [`matching/`](./matching/README.md) | Nearest-descriptor search, match filtering and geometric verification |
 | [`flow/`](./flow/README.md) | Dense and sparse optical flow |

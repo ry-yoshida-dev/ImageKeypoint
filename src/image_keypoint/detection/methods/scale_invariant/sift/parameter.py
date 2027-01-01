@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
+import numpy as np
 from parameter_validator import ParameterValidator
 
-from .....image_processing import ArrayNormalizer
 from .....type_alias import DescriptorArray
 from ....feature2d import BackendArguments, Feature2DParameters
 from ....method import DetectionMethod
@@ -105,4 +105,6 @@ class SiftParameters(Feature2DParameters, method=DetectionMethod.SIFT):
         DescriptorArray
             The normalized descriptors, ``float32``.
         """
-        return self.descriptor_normalization.apply(ArrayNormalizer.to_float32(descriptors))
+        return self.descriptor_normalization.apply(
+            np.ascontiguousarray(descriptors, dtype=np.float32)
+        )

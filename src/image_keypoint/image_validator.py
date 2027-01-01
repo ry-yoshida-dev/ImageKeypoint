@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..type_alias import ImageArray, MaskArray
+from .type_alias import ImageArray, MaskArray
 
 
 class ImageValidator:
@@ -48,31 +48,3 @@ class ImageValidator:
             raise ValueError(f"mask must have shape (H, W), got {mask.shape}")
         if mask.shape != image_shape:
             raise ValueError(f"mask shape must match the image: {mask.shape} != {image_shape}")
-
-    @staticmethod
-    def validate_image_pair(
-        source_image: ImageArray,
-        target_image: ImageArray,
-    ) -> None:
-        """
-        Check that two images form a usable frame pair.
-
-        Parameters
-        ----------
-        source_image : ImageArray
-            First image of the pair.
-        target_image : ImageArray
-            Second image of the pair.
-
-        Raises
-        ------
-        ValueError
-            If either image is invalid or their spatial shapes differ.
-        """
-        ImageValidator.validate_image(source_image)
-        ImageValidator.validate_image(target_image)
-        if source_image.shape[:2] != target_image.shape[:2]:
-            raise ValueError(
-                "source_image and target_image must share the same spatial shape: "
-                f"{source_image.shape[:2]} != {target_image.shape[:2]}"
-            )

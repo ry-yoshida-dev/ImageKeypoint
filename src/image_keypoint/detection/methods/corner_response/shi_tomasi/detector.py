@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import cv2
+import numpy as np
 from array_type import Float32Array
 
-from .....image_processing import ArrayNormalizer
 from .....type_alias import ImageArray
 from ..detector import CornerResponseDetector
 from .parameter import ShiTomasiParameters
@@ -43,12 +43,13 @@ class ShiTomasiDetector(CornerResponseDetector[ShiTomasiParameters]):
         Float32Array
             Corner response with shape ``(H, W)``.
         """
-        return ArrayNormalizer.to_float32(
+        return np.ascontiguousarray(
             cv2.cornerMinEigenVal(
                 image,
                 blockSize=self.parameters.block_size,
                 ksize=self.parameters.aperture_size,
-            )
+            ),
+            dtype=np.float32,
         )
 
     def __str__(self) -> str:

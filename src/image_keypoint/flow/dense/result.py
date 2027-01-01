@@ -8,7 +8,6 @@ import numpy as np
 from array_type import BoolArray, Float32Array
 from image_tools import ImageSize, Interpolation
 
-from ...image_processing import ArrayNormalizer
 from ...read_only_view import read_only_view
 from .cartesian import FlowCartesian
 from .polar import FlowPolar
@@ -95,7 +94,9 @@ class DenseFlowResult:
             Array with shape ``(H, W)``.
         """
         components = self._components
-        return ArrayNormalizer.to_float32(cv2.magnitude(components.horizontal, components.vertical))
+        return np.ascontiguousarray(
+            cv2.magnitude(components.horizontal, components.vertical), dtype=np.float32
+        )
 
     @property
     def angles(self) -> Float32Array:
@@ -130,8 +131,8 @@ class DenseFlowResult:
         """
         components = self._components
         return FlowPolar(
-            magnitudes=ArrayNormalizer.to_float32(
-                cv2.magnitude(components.horizontal, components.vertical)
+            magnitudes=np.ascontiguousarray(
+                cv2.magnitude(components.horizontal, components.vertical), dtype=np.float32
             ),
             angles=self._wrapped(
                 cv2.phase(components.horizontal, components.vertical, angleInDegrees=True)
@@ -175,7 +176,7 @@ class DenseFlowResult:
         Float32Array
             The same angles with a full turn folded back onto zero.
         """
-        angles = ArrayNormalizer.to_float32(degrees)
+        angles = np.ascontiguousarray(degrees, dtype=np.float32)
         np.putmask(angles, angles >= np.float32(FULL_TURN), np.float32(0.0))
         return angles
 
@@ -241,14 +242,15 @@ class DenseFlowResult:
         if coordinates.shape[0] == 0:
             return np.empty((0, 2), dtype=np.float32)
         positions = np.ascontiguousarray(coordinates, dtype=np.float32)
-        sampled = ArrayNormalizer.to_float32(
+        sampled = np.ascontiguousarray(
             cv2.remap(
                 self.flow,
                 positions[np.newaxis, :, 0],
                 positions[np.newaxis, :, 1],
                 interpolation=cv2.INTER_LINEAR,
                 borderMode=cv2.BORDER_REPLICATE,
-            )
+            ),
+            dtype=np.float32,
         )
         return sampled.reshape(-1, 2)
 
@@ -288,7 +290,7 @@ class DenseFlowResult:
         size = ImageSize(width=width, height=height)
         if (height, width) == (self.height, self.width):
             return self
-        resampled = ArrayNormalizer.to_float32(interpolation.resample(self.flow, size))
+        resampled = np.ascontiguousarray(interpolation.resample(self.flow, size), dtype=np.float32)
         resampled[:, :, 0] *= np.float32(width / self.width)
         resampled[:, :, 1] *= np.float32(height / self.height)
         return DenseFlowResult(flow=resampled)

@@ -7,7 +7,6 @@ import numpy as np
 from array_type import Float32Array
 from image_tools import ChannelConverter
 
-from ...image_processing import ArrayNormalizer
 from ...type_alias import ImageArray, MaskArray
 from ..processor import FlowProcessor
 from .parameter import FarnebackParameters
@@ -65,7 +64,7 @@ class FarnebackFlowProcessor(FlowProcessor[FarnebackParameters]):
             match them.
         """
         frames = self.prepare(source_image, target_image, mask)
-        flow = ArrayNormalizer.to_float32(
+        flow = np.ascontiguousarray(
             cv2.calcOpticalFlowFarneback(
                 prev=ChannelConverter.to_grayscale(frames.source),
                 next=ChannelConverter.to_grayscale(frames.target),
@@ -77,7 +76,8 @@ class FarnebackFlowProcessor(FlowProcessor[FarnebackParameters]):
                 poly_n=self.parameters.polynomial_size,
                 poly_sigma=self.parameters.polynomial_sigma,
                 flags=self._flags(),
-            )
+            ),
+            dtype=np.float32,
         )
         return DenseFlowResult(flow=flow).resized_to(
             height=frames.original_height,

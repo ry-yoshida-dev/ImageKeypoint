@@ -7,7 +7,7 @@ import numpy as np
 from array_type import UInt8Array
 from image_tools import Interpolation
 
-from ..image_processing import ArrayNormalizer, ImageValidator
+from ..image_validator import ImageValidator
 from ..type_alias import ImageArray, MaskArray
 from .method import DetectionMethod
 from .parameter import DetectionParameters
@@ -84,7 +84,9 @@ class Detector[ParametersT: DetectionParameters](ABC):
         if mask is not None:
             ImageValidator.validate_mask(mask, (height, width))
 
-        working_image = ArrayNormalizer.to_image(self.parameters.image_resizer.resize(image))
+        working_image = np.ascontiguousarray(
+            self.parameters.image_resizer.resize(image), dtype=np.uint8
+        )
         working_mask = None if mask is None else self._prepare_mask(mask)
         result = self._detect_prepared(working_image, working_mask)
         result = result.scaled(1.0 / self.parameters.scale_factor)
@@ -110,7 +112,7 @@ class Detector[ParametersT: DetectionParameters](ABC):
         # Viewing the comparison as uint8 avoids the int64 intermediate of np.where.
         binary_mask: UInt8Array = (mask != 0).view(np.uint8) * np.uint8(255)
         resizer = replace(self.parameters.image_resizer, interpolation=Interpolation.NEAREST)
-        return ArrayNormalizer.to_uint8(resizer.resize(binary_mask))
+        return np.ascontiguousarray(resizer.resize(binary_mask), dtype=np.uint8)
 
     def _apply_mask_and_cap(
         self,
